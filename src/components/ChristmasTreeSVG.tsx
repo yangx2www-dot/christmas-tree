@@ -1,313 +1,566 @@
 import { motion } from 'framer-motion'
 import { useId } from 'react'
-import type { LightStyle, TreeAppearance, TreePalette, TreeShape } from '../types/christmas'
+import type { LightStyle, OrnamentTheme, TreeAppearance, TreePalette, TreeShape } from '../types/christmas'
 
 interface ChristmasTreeSVGProps {
   tree: TreeAppearance
   className?: string
   label?: string
-  /** 是否开启入场生长动画 */
+  /** 是否开启入场逐层生长动画 */
   animateGrowth?: boolean
 }
 
-const PALETTE_COLORS: Record<
-  TreePalette,
-  { top: string; mid: string; bottom: string; frost: string; glow: string }
-> = {
+interface PaletteSpec {
+  backTop: string
+  backBottom: string
+  midTop: string
+  midBottom: string
+  frontTop: string
+  frontBottom: string
+  snow: string
+  ribbonStart: string
+  ribbonMid: string
+  ribbonEnd: string
+  ambientGlow: string
+  baubleColors: [string, string, string]
+}
+
+const PALETTE_SPECS: Record<TreePalette, PaletteSpec> = {
   'forest-emerald': {
-    top: '#2dd4bf',
-    mid: '#15803d',
-    bottom: '#064e3b',
-    frost: '#d1fae5',
-    glow: 'rgba(16, 185, 129, 0.35)',
+    backTop: '#0d3b26',
+    backBottom: '#061c12',
+    midTop: '#166534',
+    midBottom: '#0b3b24',
+    frontTop: '#22c55e',
+    frontBottom: '#15803d',
+    snow: '#ecfdf5',
+    ribbonStart: '#991b1b',
+    ribbonMid: '#ef4444',
+    ribbonEnd: '#7f1d1d',
+    ambientGlow: 'rgba(16, 185, 129, 0.3)',
+    baubleColors: ['#dc2626', '#eab308', '#f8fafc'],
   },
   'frost-silver': {
-    top: '#e0f2fe',
-    mid: '#38bdf8',
-    bottom: '#0c4a6e',
-    frost: '#f8fafc',
-    glow: 'rgba(125, 211, 252, 0.38)',
+    backTop: '#164e63',
+    backBottom: '#082f49',
+    midTop: '#0284c7',
+    midBottom: '#0c4a6e',
+    frontTop: '#bae6fd',
+    frontBottom: '#38bdf8',
+    snow: '#f8fafc',
+    ribbonStart: '#312e81',
+    ribbonMid: '#a5b4fc',
+    ribbonEnd: '#1e1b4b',
+    ambientGlow: 'rgba(125, 211, 252, 0.35)',
+    baubleColors: ['#38bdf8', '#e2e8f0', '#c084fc'],
   },
   'caramel-gold': {
-    top: '#fde68a',
-    mid: '#166534',
-    bottom: '#14532d',
-    frost: '#fef3c7',
-    glow: 'rgba(251, 191, 36, 0.35)',
+    backTop: '#1c3d28',
+    backBottom: '#0d1f14',
+    midTop: '#2b593a',
+    midBottom: '#143320',
+    frontTop: '#528f5e',
+    frontBottom: '#235334',
+    snow: '#fef3c7',
+    ribbonStart: '#b45309',
+    ribbonMid: '#fde047',
+    ribbonEnd: '#92400e',
+    ambientGlow: 'rgba(251, 191, 36, 0.32)',
+    baubleColors: ['#f59e0b', '#dc2626', '#fef3c7'],
   },
   'aurora-rose': {
-    top: '#fbcfe8',
-    mid: '#be185d',
-    bottom: '#4c1d95',
-    frost: '#fdf2f8',
-    glow: 'rgba(244, 114, 182, 0.35)',
+    backTop: '#4c1d95',
+    backBottom: '#2e1065',
+    midTop: '#9d174d',
+    midBottom: '#581c87',
+    frontTop: '#f9a8d4',
+    frontBottom: '#be185d',
+    snow: '#fdf2f8',
+    ribbonStart: '#be185d',
+    ribbonMid: '#fbcfe8',
+    ribbonEnd: '#831843',
+    ambientGlow: 'rgba(244, 114, 182, 0.34)',
+    baubleColors: ['#f472b6', '#fde047', '#e0e7ff'],
   },
 }
 
 const LIGHT_COLORS: Record<LightStyle, string[]> = {
-  'warm-amber': ['#fde047', '#fbbf24', '#fffbeb', '#fb923c'],
-  multicolor: ['#f87171', '#fbbf24', '#34d399', '#60a5fa', '#f472b6'],
-  'ice-blue': ['#e0f2fe', '#7dd3fc', '#38bdf8', '#c4b5fd'],
-  'rose-gold': ['#fbcfe8', '#fda4af', '#fde68a', '#f472b6'],
+  'warm-amber': ['#fef08a', '#fbbf24', '#fffbeb', '#fdba74'],
+  multicolor: ['#fb7185', '#fde047', '#34d399', '#60a5fa', '#f472b6'],
+  'ice-blue': ['#f0f9ff', '#7dd3fc', '#38bdf8', '#c4b5fd'],
+  'rose-gold': ['#fce7f3', '#fda4af', '#fef08a', '#f472b6'],
 }
 
-// 预设树上的挂件坐标（覆盖树冠上中下）
-const ORNAMENT_POSITIONS = [
-  { x: 150, y: 122 },
-  { x: 128, y: 156 },
-  { x: 172, y: 160 },
-  { x: 112, y: 204 },
-  { x: 152, y: 212 },
-  { x: 188, y: 202 },
-  { x: 100, y: 256 },
-  { x: 145, y: 262 },
-  { x: 196, y: 254 },
+// 5 层精致树冠的尺寸定义（从底到顶），4 种树形呈现不同的宽度比例和边缘起伏
+function getTierGeometry(shape: TreeShape) {
+  switch (shape) {
+    case 'slender-fir':
+      return [
+        { yTop: 295, yBot: 368, halfW: 112, scallop: 8 },
+        { yTop: 235, yBot: 308, halfW: 96, scallop: 7 },
+        { yTop: 180, yBot: 250, halfW: 78, scallop: 6 },
+        { yTop: 130, yBot: 196, halfW: 60, scallop: 5 },
+        { yTop: 84, yBot: 146, halfW: 40, scallop: 4 },
+      ]
+    case 'layered-cartoon':
+      return [
+        { yTop: 288, yBot: 366, halfW: 138, scallop: 16 },
+        { yTop: 230, yBot: 302, halfW: 116, scallop: 14 },
+        { yTop: 176, yBot: 244, halfW: 94, scallop: 12 },
+        { yTop: 128, yBot: 192, halfW: 70, scallop: 10 },
+        { yTop: 84, yBot: 142, halfW: 46, scallop: 8 },
+      ]
+    case 'fluffy-cedar':
+      return [
+        { yTop: 280, yBot: 368, halfW: 146, scallop: 12 },
+        { yTop: 224, yBot: 302, halfW: 124, scallop: 11 },
+        { yTop: 172, yBot: 244, halfW: 100, scallop: 10 },
+        { yTop: 124, yBot: 190, halfW: 74, scallop: 8 },
+        { yTop: 82, yBot: 140, halfW: 48, scallop: 6 },
+      ]
+    case 'classic-pine':
+    default:
+      return [
+        { yTop: 286, yBot: 366, halfW: 136, scallop: 10 },
+        { yTop: 228, yBot: 304, halfW: 114, scallop: 9 },
+        { yTop: 174, yBot: 246, halfW: 90, scallop: 8 },
+        { yTop: 126, yBot: 192, halfW: 66, scallop: 7 },
+        { yTop: 82, yBot: 142, halfW: 42, scallop: 5 },
+      ]
+  }
+}
+
+/**
+ * 构建带有自然松枝锯齿下摆与垂坠弧线的树冠路径（中心 x=200）
+ */
+function buildBranchPath(yTop: number, yBot: number, halfW: number, scallop: number, inset = 0): string {
+  const cx = 200
+  const w = Math.max(16, halfW - inset)
+  const leftX = cx - w
+  const rightX = cx + w
+  const midY = (yTop + yBot) / 2
+  const segs = 5
+  const segW = (w * 2) / segs
+
+  // 左侧斜边带自然松枝微弧
+  let d = `M ${cx} ${yTop} Q ${cx - w * 0.48} ${midY + 4} ${leftX} ${yBot - scallop * 0.4}`
+
+  // 底部自然锯齿/蓬松枝簇下摆
+  for (let i = 0; i < segs; i++) {
+    const x1 = leftX + segW * i
+    const x2 = leftX + segW * (i + 1)
+    const xm = (x1 + x2) / 2
+    const dip = i === 2 ? scallop * 1.15 : scallop * 0.85
+    d += ` Q ${xm} ${yBot + dip} ${x2} ${yBot - scallop * 0.25}`
+  }
+
+  // 右侧斜边回顶
+  d += ` Q ${cx + w * 0.48} ${midY + 4} ${cx} ${yTop} Z`
+  return d
+}
+
+// 挂件位置（适配 400x480 viewBox，覆盖整棵树）
+const BAUBLE_SLOTS = [
+  { x: 186, y: 156, r: 9 },
+  { x: 222, y: 174, r: 8.5 },
+  { x: 162, y: 212, r: 10 },
+  { x: 205, y: 226, r: 10.5 },
+  { x: 244, y: 216, r: 9 },
+  { x: 142, y: 274, r: 11 },
+  { x: 188, y: 286, r: 10 },
+  { x: 236, y: 278, r: 11 },
+  { x: 266, y: 294, r: 9 },
+  { x: 126, y: 336, r: 11.5 },
+  { x: 176, y: 344, r: 10.5 },
+  { x: 228, y: 340, r: 11 },
+  { x: 274, y: 338, r: 10 },
 ]
 
-function renderFoliageLayers(shape: TreeShape, gradId: string, frostColor: string, animateGrowth: boolean) {
-  const layerProps = (delay: number) =>
-    animateGrowth
-      ? {
-          initial: { scale: 0.72, opacity: 0 },
-          animate: { scale: 1, opacity: 1 },
-          transition: { duration: 0.55, delay, ease: 'easeOut' as const },
-        }
-      : {}
+// 答题光球/共鸣挂件核心槽位（醒目位置）
+const ORB_SLOTS = [
+  { x: 200, y: 148 },
+  { x: 172, y: 196 },
+  { x: 230, y: 202 },
+  { x: 152, y: 256 },
+  { x: 206, y: 264 },
+  { x: 252, y: 260 },
+  { x: 144, y: 320 },
+  { x: 204, y: 326 },
+  { x: 258, y: 322 },
+]
 
-  if (shape === 'slender-fir') {
+// 螺旋灯串发光点位
+const FAIRY_LIGHTS = [
+  { x: 176, y: 138 },
+  { x: 200, y: 146 },
+  { x: 224, y: 140 },
+  { x: 154, y: 192 },
+  { x: 184, y: 204 },
+  { x: 218, y: 202 },
+  { x: 246, y: 192 },
+  { x: 132, y: 252 },
+  { x: 168, y: 268 },
+  { x: 206, y: 272 },
+  { x: 242, y: 264 },
+  { x: 270, y: 252 },
+  { x: 112, y: 318 },
+  { x: 150, y: 334 },
+  { x: 194, y: 342 },
+  { x: 238, y: 336 },
+  { x: 282, y: 322 },
+]
+
+function renderThemeAccent(theme: OrnamentTheme, x: number, y: number, idx: number) {
+  if (theme === 'gingerbread-cocoa' && idx % 3 === 0) {
+    // 迷你红白拐杖糖
     return (
-      <g>
-        <motion.path
-          {...layerProps(0.05)}
-          d="M150 185 C120 225 90 262 72 288 Q150 302 228 288 C210 262 180 225 150 185 Z"
-          fill={`url(#${gradId})`}
+      <g key={`accent-${idx}`} transform={`translate(${x}, ${y}) rotate(${idx % 2 === 0 ? -15 : 15})`}>
+        <path
+          d="M -3 8 L -3 -3 A 4 4 0 0 1 5 -3"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="3.2"
+          strokeLinecap="round"
         />
-        <motion.path
-          {...layerProps(0.15)}
-          d="M150 132 C126 168 100 198 84 222 Q150 234 216 222 C200 198 174 168 150 132 Z"
-          fill={`url(#${gradId})`}
+        <path
+          d="M -3 8 L -3 -3 A 4 4 0 0 1 5 -3"
+          fill="none"
+          stroke="#ef4444"
+          strokeWidth="3.2"
+          strokeDasharray="2.5 3"
+          strokeLinecap="round"
         />
-        <motion.path
-          {...layerProps(0.25)}
-          d="M150 78 C132 112 114 140 100 162 Q150 172 200 162 C186 140 168 112 150 78 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path d="M150 78 C142 98 134 114 128 124 Q150 130 172 124 C166 114 158 98 150 78 Z" fill={frostColor} opacity="0.22" />
       </g>
     )
   }
 
-  if (shape === 'layered-cartoon') {
+  if (theme === 'celestial-stars' && idx % 3 === 0) {
+    // 迷你四角水晶星
     return (
-      <g>
-        <motion.path
-          {...layerProps(0.05)}
-          d="M150 190 Q95 215 62 275 Q105 292 150 284 Q195 292 238 275 Q205 215 150 190 Z"
-          fill={`url(#${gradId})`}
-        />
-        <motion.path
-          {...layerProps(0.15)}
-          d="M150 135 Q106 160 78 214 Q115 228 150 220 Q185 228 222 214 Q194 160 150 135 Z"
-          fill={`url(#${gradId})`}
-        />
-        <motion.path
-          {...layerProps(0.25)}
-          d="M150 76 Q118 106 98 152 Q125 164 150 156 Q175 164 202 152 Q182 106 150 76 Z"
-          fill={`url(#${gradId})`}
-        />
-      </g>
+      <path
+        key={`accent-${idx}`}
+        d={`M ${x} ${y - 8} Q ${x} ${y} ${x + 7} ${y} Q ${x} ${y} ${x} ${y + 8} Q ${x} ${y} ${x - 7} ${y} Q ${x} ${y} ${x} ${y - 8} Z`}
+        fill="#fef9c3"
+        opacity="0.92"
+      />
     )
   }
 
-  if (shape === 'fluffy-cedar') {
-    return (
-      <g>
-        <motion.path
-          {...layerProps(0.05)}
-          d="M150 175 C112 205 74 245 58 280 C76 294 112 292 150 294 C188 292 224 294 242 280 C226 245 188 205 150 175 Z"
-          fill={`url(#${gradId})`}
-        />
-        <motion.path
-          {...layerProps(0.15)}
-          d="M150 124 C118 152 88 186 72 220 C94 232 122 230 150 232 C178 230 206 232 228 220 C212 186 182 152 150 124 Z"
-          fill={`url(#${gradId})`}
-        />
-        <motion.path
-          {...layerProps(0.25)}
-          d="M150 74 C126 98 104 128 92 158 C112 168 132 166 150 168 C168 166 188 168 208 158 C196 128 174 98 150 74 Z"
-          fill={`url(#${gradId})`}
-        />
-        <path d="M95 156 Q122 168 150 162 Q178 168 205 156" stroke={frostColor} strokeWidth="3" fill="none" opacity="0.35" strokeLinecap="round" />
-      </g>
-    )
-  }
-
-  // classic-pine
-  return (
-    <g>
-      <motion.path
-        {...layerProps(0.05)}
-        d="M150 175 L62 284 Q150 302 238 284 Z"
-        fill={`url(#${gradId})`}
-      />
-      <motion.path
-        {...layerProps(0.15)}
-        d="M150 122 L80 222 Q150 238 220 222 Z"
-        fill={`url(#${gradId})`}
-      />
-      <motion.path
-        {...layerProps(0.25)}
-        d="M150 72 L100 158 Q150 170 200 158 Z"
-        fill={`url(#${gradId})`}
-      />
-      <path d="M150 72 L126 115 Q150 124 174 115 Z" fill={frostColor} opacity="0.18" />
-    </g>
-  )
+  return null
 }
 
-export function ChristmasTreeSVG({ tree, className = '', label, animateGrowth = true }: ChristmasTreeSVGProps) {
+export function ChristmasTreeSVG({
+  tree,
+  className = '',
+  label,
+  animateGrowth = true,
+}: ChristmasTreeSVGProps) {
   const rawId = useId()
   const uid = rawId.replace(/:/g, '')
-  const palette = PALETTE_COLORS[tree.palette]
-  const lightPalette = LIGHT_COLORS[tree.lights]
-  const gradId = `tree-grad-${uid}`
-  const starGradId = `star-grad-${uid}`
+  const spec = PALETTE_SPECS[tree.palette]
+  const lights = LIGHT_COLORS[tree.lights]
+  const tiers = getTierGeometry(tree.shape)
+
+  const backGradId = `back-${uid}`
+  const midGradId = `mid-${uid}`
+  const frontGradId = `front-${uid}`
+  const trunkGradId = `trunk-${uid}`
+  const ribbonGradId = `ribbon-${uid}`
+  const starGradId = `star-${uid}`
+  const glowFilterId = `glow-${uid}`
+  const softShadowId = `shadow-${uid}`
 
   return (
     <div className={`relative flex flex-col items-center ${className}`}>
-      {/* 背后柔和光晕 */}
+      {/* 背后柔和圣诞氛围光晕 */}
       <div
-        className="pointer-events-none absolute top-10 h-56 w-56 rounded-full blur-3xl transition-colors duration-700"
-        style={{ background: palette.glow }}
+        className="pointer-events-none absolute top-12 h-64 w-64 rounded-full blur-3xl transition-colors duration-700"
+        style={{ background: spec.ambientGlow }}
       />
 
       <svg
-        viewBox="0 0 300 360"
-        className="relative z-10 h-full w-full max-w-[300px] drop-shadow-[0_14px_26px_rgba(0,0,0,0.45)]"
+        viewBox="0 0 400 480"
+        className="relative z-10 h-full w-full max-w-[340px] select-none"
       >
         <defs>
-          <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={palette.top} />
-            <stop offset="48%" stopColor={palette.mid} />
-            <stop offset="100%" stopColor={palette.bottom} />
+          {/* 三重深度枝叶渐变 */}
+          <linearGradient id={backGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={spec.backTop} />
+            <stop offset="100%" stopColor={spec.backBottom} />
           </linearGradient>
-          <radialGradient id={starGradId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fef9c3" />
-            <stop offset="55%" stopColor="#fbbf24" />
-            <stop offset="100%" stopColor="#d97706" />
+          <linearGradient id={midGradId} x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor={spec.midTop} />
+            <stop offset="100%" stopColor={spec.midBottom} />
+          </linearGradient>
+          <linearGradient id={frontGradId} x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0%" stopColor={spec.frontTop} />
+            <stop offset="100%" stopColor={spec.frontBottom} />
+          </linearGradient>
+
+          {/* 树干木纹立体渐变 */}
+          <linearGradient id={trunkGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#3e2412" />
+            <stop offset="38%" stopColor="#7c4d2b" />
+            <stop offset="68%" stopColor="#5c361b" />
+            <stop offset="100%" stopColor="#2e180a" />
+          </linearGradient>
+
+          {/* 丝带渐变 */}
+          <linearGradient id={ribbonGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor={spec.ribbonStart} />
+            <stop offset="50%" stopColor={spec.ribbonMid} />
+            <stop offset="100%" stopColor={spec.ribbonEnd} />
+          </linearGradient>
+
+          {/* 顶部金色光泽渐变 */}
+          <radialGradient id={starGradId} cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="35%" stopColor="#fef08a" />
+            <stop offset="75%" stopColor="#f59e0b" />
+            <stop offset="100%" stopColor="#b45309" />
           </radialGradient>
+
+          {/* 高光玻璃球径向渐变 */}
+          {spec.baubleColors.map((color, idx) => (
+            <radialGradient key={idx} id={`bauble-${idx}-${uid}`} cx="32%" cy="30%" r="68%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+              <stop offset="22%" stopColor={color} />
+              <stop offset="85%" stopColor={color} stopOpacity="0.88" />
+              <stop offset="100%" stopColor="#0f172a" stopOpacity="0.7" />
+            </radialGradient>
+          ))}
+
+          {/* 仙女灯与树顶发光滤镜 */}
+          <filter id={glowFilterId} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          {/* 层间投影 */}
+          <filter id={softShadowId} x="-15%" y="-15%" width="130%" height="135%">
+            <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#020617" floodOpacity="0.48" />
+          </filter>
         </defs>
 
-        {/* 雪地倒影 */}
-        <ellipse cx="150" cy="332" rx="92" ry="14" fill="rgba(226, 232, 240, 0.14)" />
+        {/* 地面柔和雪影与暖光反射 */}
+        <ellipse cx="200" cy="434" rx="132" ry="20" fill="rgba(226, 232, 240, 0.13)" />
+        <ellipse cx="200" cy="432" rx="88" ry="12" fill="rgba(251, 191, 36, 0.08)" />
 
         {/* 树干 */}
-        <rect x="136" y="276" width="28" height="44" rx="4" fill="#5c3a21" />
-        <rect x="140" y="276" width="8" height="44" rx="2" fill="#7c4f2b" opacity="0.6" />
+        <path d="M180 356 L220 356 L226 424 Q200 432 174 424 Z" fill={`url(#${trunkGradId})`} />
 
-        {/* 底座装饰 */}
+        {/* 精致底座（4 种不同风格） */}
         {tree.base === 'cozy-pot' && (
-          <g>
-            <path d="M118 296 L182 296 L172 332 L128 332 Z" fill="#991b1b" />
-            <rect x="114" y="290" width="72" height="10" rx="4" fill="#dc2626" />
-            <path d="M123 312 L177 312" stroke="#fde047" strokeWidth="3" strokeDasharray="6 4" />
+          <g filter={`url(#${softShadowId})`}>
+            <path d="M154 388 L246 388 L234 434 Q200 442 166 434 Z" fill="#991b1b" />
+            <path d="M162 388 L200 388 L194 436 Q178 436 166 434 Z" fill="#b91c1c" opacity="0.55" />
+            <rect x="148" y="378" width="104" height="14" rx="6" fill="#dc2626" />
+            <path d="M160 408 Q200 416 240 408" stroke="#fde047" strokeWidth="2.5" strokeDasharray="7 5" fill="none" />
           </g>
         )}
+
         {tree.base === 'gift-pile' && (
-          <g>
-            <rect x="92" y="302" width="32" height="28" rx="4" fill="#e11d48" />
-            <rect x="105" y="302" width="6" height="28" fill="#fde047" />
-            <rect x="176" y="306" width="30" height="24" rx="4" fill="#0284c7" />
-            <rect x="188" y="306" width="6" height="24" fill="#f8fafc" />
-            <rect x="130" y="309" width="40" height="22" rx="4" fill="#d97706" />
-            <rect x="147" y="309" width="6" height="22" fill="#fef3c7" />
+          <g filter={`url(#${softShadowId})`}>
+            {/* 左侧大红礼盒 */}
+            <rect x="108" y="392" width="46" height="40" rx="5" fill="#be123c" />
+            <rect x="105" y="388" width="52" height="10" rx="3" fill="#e11d48" />
+            <rect x="127" y="388" width="8" height="44" fill="#fde047" />
+            <path d="M131 388 C122 376 114 380 124 388 M131 388 C140 376 148 380 138 388" stroke="#fde047" strokeWidth="2.5" fill="none" />
+
+            {/* 右侧冰蓝礼盒 */}
+            <rect x="246" y="396" width="44" height="36" rx="5" fill="#0369a1" />
+            <rect x="243" y="392" width="50" height="9" rx="3" fill="#0284c7" />
+            <rect x="264" y="392" width="7" height="40" fill="#f8fafc" />
+
+            {/* 前排暖金礼盒 */}
+            <rect x="166" y="402" width="68" height="34" rx="5" fill="#d97706" />
+            <rect x="162" y="397" width="76" height="10" rx="3" fill="#f59e0b" />
+            <rect x="196" y="397" width="8" height="39" fill="#fef3c7" />
+            <path d="M200 397 C190 385 182 390 193 397 M200 397 C210 385 218 390 207 397" stroke="#fef3c7" strokeWidth="2.5" fill="none" />
           </g>
         )}
+
         {tree.base === 'snow-mound' && (
           <g>
-            <path d="M90 326 Q150 302 210 326 Q180 338 150 336 Q120 338 90 326 Z" fill="#e2e8f0" />
-            <path d="M104 324 Q150 310 196 324" stroke="#ffffff" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <path d="M106 428 Q154 398 200 404 Q246 398 294 428 Q248 444 200 442 Q152 444 106 428 Z" fill="#cbd5e1" />
+            <path d="M118 424 Q162 404 200 409 Q238 404 282 424 Q242 436 200 434 Q158 436 118 424 Z" fill="#f8fafc" />
           </g>
         )}
+
         {tree.base === 'wood-stump' && (
-          <g>
-            <ellipse cx="150" cy="322" rx="34" ry="8" fill="#451a03" />
-            <ellipse cx="150" cy="319" rx="28" ry="6" fill="#92400e" />
+          <g filter={`url(#${softShadowId})`}>
+            <ellipse cx="200" cy="426" rx="46" ry="11" fill="#3e2412" />
+            <ellipse cx="200" cy="422" rx="38" ry="8" fill="#7c4d2b" />
+            <ellipse cx="200" cy="422" rx="24" ry="4.5" fill="none" stroke="#9a643d" strokeWidth="1.2" opacity="0.7" />
           </g>
         )}
 
-        {/* 树本体枝叶 */}
-        {renderFoliageLayers(tree.shape, gradId, palette.frost, animateGrowth)}
+        {/* 5 层多维度立体枝叶（由底到顶叠加，每层含深色底影 + 主枝叶 + 前景高光 + 轻雪） */}
+        {tiers.map((tier, idx) => {
+          const delay = animateGrowth ? idx * 0.08 : 0
+          return (
+            <motion.g
+              key={idx}
+              initial={animateGrowth ? { scale: 0.78, opacity: 0, y: 14 } : false}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay, ease: 'easeOut' }}
+              style={{ transformOrigin: `200px ${tier.yBot}px` }}
+              filter={`url(#${softShadowId})`}
+            >
+              {/* 后层暗部枝叶（增加厚度与轮廓） */}
+              <path
+                d={buildBranchPath(tier.yTop - 4, tier.yBot + 5, tier.halfW + 7, tier.scallop + 2, 0)}
+                fill={`url(#${backGradId})`}
+              />
+              {/* 中层主体松枝 */}
+              <path
+                d={buildBranchPath(tier.yTop, tier.yBot, tier.halfW, tier.scallop, 0)}
+                fill={`url(#${midGradId})`}
+              />
+              {/* 前景受光面枝簇 */}
+              <path
+                d={buildBranchPath(tier.yTop + 4, tier.yBot - 6, tier.halfW, tier.scallop * 0.75, 16)}
+                fill={`url(#${frontGradId})`}
+                opacity="0.72"
+              />
+              {/* 枝梢积雪柔光高光 */}
+              <path
+                d={`M ${200 - tier.halfW * 0.72} ${tier.yBot - tier.scallop * 0.5} Q 200 ${tier.yBot + tier.scallop * 0.45} ${200 + tier.halfW * 0.72} ${tier.yBot - tier.scallop * 0.5}`}
+                stroke={spec.snow}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                fill="none"
+                opacity="0.32"
+              />
+            </motion.g>
+          )
+        })}
 
-        {/* 暖光螺旋灯带 */}
+        {/* 缠绕树身的立体绸带花环（Garland Ribbon） */}
+        <g opacity="0.88" filter={`url(#${softShadowId})`}>
+          <path
+            d="M 152 152 Q 204 176 248 156"
+            stroke={`url(#${ribbonGradId})`}
+            strokeWidth="7"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path
+            d="M 124 218 Q 200 250 276 220"
+            stroke={`url(#${ribbonGradId})`}
+            strokeWidth="8.5"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path
+            d="M 96 290 Q 200 328 304 290"
+            stroke={`url(#${ribbonGradId})`}
+            strokeWidth="9.5"
+            strokeLinecap="round"
+            fill="none"
+          />
+          {/* 绸带边缘金线高光 */}
+          <path
+            d="M 124 216 Q 200 248 276 218 M 96 288 Q 200 326 304 288"
+            stroke="#fef3c7"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            fill="none"
+            opacity="0.55"
+          />
+        </g>
+
+        {/* 细电线灯串弧线 */}
         <path
-          d="M112 145 Q152 162 192 148 M92 204 Q150 228 210 206 M74 266 Q150 294 226 266"
-          stroke="rgba(254, 243, 199, 0.36)"
-          strokeWidth="2"
+          d="M 164 138 Q 200 156 236 140 M 142 192 Q 200 218 258 192 M 118 252 Q 200 286 282 252 M 96 318 Q 200 356 304 320"
+          stroke="rgba(255, 251, 235, 0.25)"
+          strokeWidth="1.3"
           fill="none"
-          strokeLinecap="round"
         />
 
-        {/* 呼吸灯珠 */}
-        {[
-          { x: 118, y: 147 },
-          { x: 150, y: 155 },
-          { x: 182, y: 150 },
-          { x: 98, y: 207 },
-          { x: 136, y: 218 },
-          { x: 174, y: 217 },
-          { x: 204, y: 208 },
-          { x: 82, y: 268 },
-          { x: 120, y: 280 },
-          { x: 162, y: 282 },
-          { x: 202, y: 274 },
-        ].map((pt, idx) => (
-          <circle
-            key={idx}
-            cx={pt.x}
-            cy={pt.y}
-            r="3.4"
-            fill={lightPalette[idx % lightPalette.length]}
-            className="animate-twinkle"
-            style={{ animationDelay: `${(idx * 0.27).toFixed(2)}s` }}
-          />
-        ))}
+        {/* 高质感 3D 玻璃彩球挂件（含金属挂帽与玻璃高光） */}
+        <g>
+          {BAUBLE_SLOTS.map((b, idx) => {
+            const accent = renderThemeAccent(tree.ornamentTheme, b.x, b.y, idx)
+            if (accent) return accent
 
-        {/* 答题产生的挂件 / 双色共鸣光球 */}
+            const gradIdx = idx % 3
+            return (
+              <g key={idx} transform={`translate(${b.x}, ${b.y})`} filter={`url(#${softShadowId})`}>
+                {/* 金属挂环与小帽 */}
+                <path d={`M 0 ${-b.r - 4} L 0 ${-b.r}`} stroke="#fde047" strokeWidth="1.2" />
+                <rect x="-2.5" y={-b.r - 1.5} width="5" height="3" rx="0.8" fill="#eab308" />
+                {/* 3D 球面渐变 */}
+                <circle cx="0" cy="0" r={b.r} fill={`url(#bauble-${gradIdx}-${uid})`} />
+                {/* 玻璃弧面高光 */}
+                <ellipse
+                  cx={-b.r * 0.32}
+                  cy={-b.r * 0.32}
+                  rx={b.r * 0.28}
+                  ry={b.r * 0.14}
+                  fill="#ffffff"
+                  opacity="0.72"
+                  transform={`rotate(-32 ${-b.r * 0.32} ${-b.r * 0.32})`}
+                />
+              </g>
+            )
+          })}
+        </g>
+
+        {/* 发光仙女灯串（SVG Glow Filter + 交错闪烁） */}
+        <g filter={`url(#${glowFilterId})`}>
+          {FAIRY_LIGHTS.map((pt, idx) => (
+            <g
+              key={idx}
+              className="animate-twinkle"
+              style={{
+                animationDelay: `${(idx * 0.23).toFixed(2)}s`,
+                transformOrigin: `${pt.x}px ${pt.y}px`,
+              }}
+            >
+              <circle cx={pt.x} cy={pt.y} r="5.5" fill={lights[idx % lights.length]} opacity="0.42" />
+              <circle cx={pt.x} cy={pt.y} r="2.7" fill="#ffffff" />
+            </g>
+          ))}
+        </g>
+
+        {/* 答题生成的专属光球 / 双人共鸣金色星芒挂件 */}
         {(tree.answerOrbs ?? []).map((orb, idx) => {
-          const pos = ORNAMENT_POSITIONS[idx % ORNAMENT_POSITIONS.length]
+          const pos = ORB_SLOTS[idx % ORB_SLOTS.length]
           if (tree.isMerged && orb.matched) {
-            // 共鸣一致：绽放的金色核心星芒挂件
             return (
               <motion.g
                 key={orb.questionId}
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.2 + idx * 0.08, type: 'spring' }}
+                transition={{ delay: 0.15 + idx * 0.08, type: 'spring' }}
+                filter={`url(#${glowFilterId})`}
               >
-                <circle cx={pos.x} cy={pos.y} r="10" fill="rgba(251, 191, 36, 0.25)" />
-                <circle cx={pos.x} cy={pos.y} r="6.5" fill="#fbbf24" stroke="#fef9c3" strokeWidth="1.5" />
+                <circle cx={pos.x} cy={pos.y} r="13" fill="rgba(253, 224, 71, 0.28)" />
                 <path
-                  d={`M${pos.x} ${pos.y - 9} L${pos.x} ${pos.y + 9} M${pos.x - 9} ${pos.y} L${pos.x + 9} ${pos.y}`}
-                  stroke="#fef9c3"
-                  strokeWidth="1.2"
-                  opacity="0.85"
+                  d={`M ${pos.x} ${pos.y - 12} Q ${pos.x + 2} ${pos.y - 2} ${pos.x + 12} ${pos.y} Q ${pos.x + 2} ${pos.y + 2} ${pos.x} ${pos.y + 12} Q ${pos.x - 2} ${pos.y + 2} ${pos.x - 12} ${pos.y} Q ${pos.x - 2} ${pos.y - 2} ${pos.x} ${pos.y - 12} Z`}
+                  fill="#fef08a"
+                  stroke="#ffffff"
+                  strokeWidth="0.9"
                 />
               </motion.g>
             )
           }
 
           if (tree.isMerged && !orb.matched) {
-            // 互补双色小灯
             return (
               <motion.g
                 key={orb.questionId}
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.2 + idx * 0.08 }}
+                transition={{ delay: 0.15 + idx * 0.08 }}
+                filter={`url(#${glowFilterId})`}
               >
-                <circle cx={pos.x - 3.5} cy={pos.y} r="4.5" fill={orb.guestColor} stroke="#fff" strokeWidth="0.8" />
-                <circle cx={pos.x + 3.5} cy={pos.y + 2} r="4.5" fill={orb.hostColor} stroke="#fff" strokeWidth="0.8" />
+                <circle cx={pos.x - 4.5} cy={pos.y} r="5.2" fill={orb.guestColor} stroke="#fff" strokeWidth="1" />
+                <circle cx={pos.x + 4.5} cy={pos.y + 2.5} r="5.2" fill={orb.hostColor} stroke="#fff" strokeWidth="1" />
               </motion.g>
             )
           }
@@ -315,61 +568,67 @@ export function ChristmasTreeSVG({ tree, className = '', label, animateGrowth = 
           return (
             <motion.g
               key={orb.questionId}
-              initial={{ scale: 0, y: -18, opacity: 0 }}
+              initial={{ scale: 0, y: -22, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+              transition={{ type: 'spring', stiffness: 240, damping: 16 }}
+              filter={`url(#${glowFilterId})`}
             >
-              <circle cx={pos.x} cy={pos.y} r="6.2" fill={orb.guestColor} stroke="#fefce8" strokeWidth="1.2" />
-              <circle cx={pos.x - 1.8} cy={pos.y - 1.8} r="1.6" fill="#ffffff" opacity="0.75" />
+              <circle cx={pos.x} cy={pos.y} r="8.5" fill={orb.guestColor} opacity="0.32" />
+              <circle cx={pos.x} cy={pos.y} r="5.6" fill={orb.guestColor} stroke="#ffffff" strokeWidth="1.2" />
             </motion.g>
           )
         })}
 
-        {/* 树顶装饰 */}
+        {/* 树顶装饰（带 SVG 柔光） */}
         {tree.topper === 'star' && (
-          <g className="animate-float-slow">
-            <circle cx="150" cy="56" r="22" fill="rgba(251, 191, 36, 0.24)" />
+          <g className="animate-float-slow" filter={`url(#${glowFilterId})`}>
+            <circle cx="200" cy="62" r="28" fill="rgba(253, 224, 71, 0.22)" />
             <path
-              d="M150 36 L155 49 L169 49 L158 58 L162 71 L150 63 L138 71 L142 58 L131 49 L145 49 Z"
+              d="M200 32 L207 52 L228 52 L211 64 L217 85 L200 72 L183 85 L189 64 L172 52 L193 52 Z"
+              fill={`url(#${starGradId})`}
+              stroke="#fefce8"
+              strokeWidth="1.2"
+            />
+            <circle cx="200" cy="60" r="4" fill="#ffffff" opacity="0.85" />
+          </g>
+        )}
+
+        {tree.topper === 'moon' && (
+          <g className="animate-float-slow" filter={`url(#${glowFilterId})`}>
+            <circle cx="200" cy="60" r="26" fill="rgba(186, 230, 253, 0.22)" />
+            <path
+              d="M208 40 A19 19 0 1 0 214 76 A15 15 0 1 1 208 40 Z"
               fill={`url(#${starGradId})`}
               stroke="#fef9c3"
               strokeWidth="1"
             />
+            <circle cx="216" cy="52" r="2.6" fill="#ffffff" />
           </g>
         )}
-        {tree.topper === 'moon' && (
-          <g className="animate-float-slow">
-            <circle cx="150" cy="55" r="20" fill="rgba(186, 230, 253, 0.22)" />
-            <path
-              d="M156 41 A14 14 0 1 0 160 67 A11 11 0 1 1 156 41 Z"
-              fill="#fef08a"
-              stroke="#fef9c3"
-              strokeWidth="1"
-            />
-          </g>
-        )}
+
         {tree.topper === 'bow' && (
-          <g className="animate-float-slow">
-            <path d="M150 58 C134 44 122 50 128 62 C134 68 145 63 150 58 Z" fill="#e11d48" stroke="#fda4af" strokeWidth="1" />
-            <path d="M150 58 C166 44 178 50 172 62 C166 68 155 63 150 58 Z" fill="#e11d48" stroke="#fda4af" strokeWidth="1" />
-            <path d="M147 60 L138 76 M153 60 L162 76" stroke="#fb7185" strokeWidth="3.5" strokeLinecap="round" />
-            <circle cx="150" cy="59" r="4.5" fill="#fb7185" />
+          <g className="animate-float-slow" filter={`url(#${softShadowId})`}>
+            <path d="M200 66 C174 44 156 54 166 72 C175 82 192 74 200 66 Z" fill="#e11d48" stroke="#fda4af" strokeWidth="1.2" />
+            <path d="M200 66 C226 44 244 54 234 72 C225 82 208 74 200 66 Z" fill="#e11d48" stroke="#fda4af" strokeWidth="1.2" />
+            <path d="M195 70 L180 96 L189 92 L196 74 Z" fill="#be123c" />
+            <path d="M205 70 L220 96 L211 92 L204 74 Z" fill="#be123c" />
+            <circle cx="200" cy="67" r="6.5" fill="#fb7185" stroke="#fecdd3" strokeWidth="1" />
           </g>
         )}
+
         {tree.topper === 'angel' && (
-          <g className="animate-float-slow">
-            <circle cx="150" cy="55" r="20" fill="rgba(253, 224, 71, 0.2)" />
-            <ellipse cx="150" cy="40" rx="7" ry="2.2" stroke="#fde047" strokeWidth="1.5" fill="none" />
-            <circle cx="150" cy="48" r="5" fill="#fef3c7" />
-            <path d="M142 54 Q130 50 132 62 Q142 64 147 58" fill="#f8fafc" opacity="0.9" />
-            <path d="M158 54 Q170 50 168 62 Q158 64 153 58" fill="#f8fafc" opacity="0.9" />
-            <path d="M150 53 L141 72 L159 72 Z" fill="#fde68a" />
+          <g className="animate-float-slow" filter={`url(#${glowFilterId})`}>
+            <ellipse cx="200" cy="38" rx="9" ry="2.8" stroke="#fde047" strokeWidth="1.8" fill="none" />
+            <circle cx="200" cy="49" r="6.5" fill="#fef3c7" />
+            <path d="M190 56 Q172 50 174 68 Q188 70 196 62" fill="#f8fafc" opacity="0.92" />
+            <path d="M210 56 Q228 50 226 68 Q212 70 204 62" fill="#f8fafc" opacity="0.92" />
+            <path d="M200 55 L186 84 Q200 88 214 84 Z" fill={`url(#${starGradId})`} />
           </g>
         )}
       </svg>
 
       {label && (
-        <span className="mt-2 rounded-full border border-amber-200/20 bg-slate-900/60 px-3.5 py-1 text-xs tracking-wider text-amber-100/90 backdrop-blur-md">
+        <span className="mt-2 rounded-full border border-amber-200/20 bg-slate-900/65 px-3.5 py-1 text-xs tracking-wider text-amber-100/90 backdrop-blur-md">
           {label}
         </span>
       )}
