@@ -137,7 +137,6 @@ function buildBranchPath(yTop: number, yBot: number, halfW: number, scallop: num
   const cx = 200
   const w = Math.max(16, halfW - inset)
   const leftX = cx - w
-  const rightX = cx + w
   const midY = (yTop + yBot) / 2
   const segs = 5
   const segW = (w * 2) / segs
