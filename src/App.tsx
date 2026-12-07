@@ -1,31 +1,31 @@
 import { Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { QuizStage } from './components/QuizStage'
-import { ResonanceStage } from './components/ResonanceStage'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ClimbStage } from './components/ClimbStage'
 import { SnowCanvas } from './components/SnowCanvas'
+import { SummitAndFinaleStage } from './components/SummitAndFinaleStage'
 import { WelcomeEnvelope } from './components/WelcomeEnvelope'
 import { christmasConfig } from './config/christmasConfig'
-import type { SkyTheme } from './types/christmas'
+import type { TreePalette } from './types/christmas'
 import { audioManager } from './utils/audioManager'
 import {
-  buildResonanceResult,
+  buildClimbResult,
   decodeShareState,
   encodeShareState,
   findEasterEgg,
-  generateTreeAppearance,
 } from './utils/treeGenerator'
 
-type Stage = 'welcome' | 'quiz' | 'result'
+type Stage = 'welcome' | 'climb' | 'summit'
 
 export function App() {
   const [stage, setStage] = useState<Stage>('welcome')
   const [guestName, setGuestName] = useState('')
   const [guestAnswers, setGuestAnswers] = useState<Record<string, string>>({})
+  const [sharedWish, setSharedWish] = useState('')
   const [musicOn, setMusicOn] = useState(false)
   const [isSharedView, setIsSharedView] = useState(false)
   const [toParam, setToParam] = useState<string | null>(null)
+  const [burstCount, setBurstCount] = useState(0)
 
-  // 解析 URL 参数：?res= 还原共同树；?to= 触发特定亲友彩蛋
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const to = params.get('to')
@@ -33,14 +33,19 @@ export function App() {
 
     const resToken = params.get('res')
     if (resToken) {
-      const decoded = decodeShareState(resToken, christmasConfig.questions)
+      const decoded = decodeShareState(resToken, christmasConfig.layers)
       if (decoded) {
         setGuestName(decoded.guestName)
         setGuestAnswers(decoded.answers)
+        setSharedWish(decoded.guestWish)
         setIsSharedView(true)
-        setStage('result')
+        setStage('summit')
       }
     }
+  }, [])
+
+  const triggerBurst = useCallback(() => {
+    setBurstCount((c) => c + 1)
   }, [])
 
   const handleToggleMusic = async () => {
@@ -48,21 +53,21 @@ export function App() {
     setMusicOn(Boolean(playing))
   }
 
-  const handleStartQuiz = async (name: string) => {
+  const handleStartClimb = async (name: string) => {
     setGuestName(name)
     setGuestAnswers({})
+    setSharedWish('')
     setIsSharedView(false)
-    setStage('quiz')
-    // 用户首次点击交互时自动轻柔开启圣诞音乐
+    setStage('climb')
     if (!musicOn) {
       const playing = await audioManager.start(christmasConfig.bgmUrl)
       setMusicOn(Boolean(playing))
     }
   }
 
-  const handleCompleteQuiz = (finalAnswers: Record<string, string>) => {
+  const handleCompleteClimb = (finalAnswers: Record<string, string>) => {
     setGuestAnswers(finalAnswers)
-    setStage('result')
+    setStage('summit')
   }
 
   const handleReplay = () => {
@@ -70,47 +75,49 @@ export function App() {
       window.history.replaceState({}, '', window.location.pathname)
     }
     setGuestAnswers({})
+    setSharedWish('')
     setIsSharedView(false)
     setStage('welcome')
   }
 
-  const resonanceResult = useMemo(() => {
-    if (stage !== 'result') return null
-    return buildResonanceResult(
-      christmasConfig.hostName,
-      guestName || '朋友',
+  const climbResult = useMemo(() => {
+    if (stage !== 'summit') return null
+    return buildClimbResult(
       christmasConfig.hostAnswers,
       guestAnswers,
-      christmasConfig.questions,
+      christmasConfig.layers,
     )
-  }, [stage, guestName, guestAnswers])
+  }, [stage, guestAnswers])
 
-  const skyTheme: SkyTheme = useMemo(() => {
-    if (stage === 'result' && resonanceResult) {
-      return resonanceResult.mergedTree.skyTheme
+  const livePalette: TreePalette = useMemo(() => {
+    if (stage === 'summit' && climbResult) {
+      return climbResult.palette
     }
-    if (stage === 'quiz' && Object.keys(guestAnswers).length > 0) {
-      return generateTreeAppearance(guestAnswers, christmasConfig.questions).skyTheme
-    }
-    return 'silent-midnight'
-  }, [stage, guestAnswers, resonanceResult])
+    const firstChoice = christmasConfig.layers[0]?.options.find(
+      (o) => o.id === guestAnswers[christmasConfig.layers[0].id],
+    )
+    return firstChoice?.paletteOverride ?? 'frost-silver'
+  }, [stage, guestAnswers, climbResult])
 
   const easterEgg = useMemo(
     () => findEasterEgg(guestName, toParam, christmasConfig.easterEggs),
     [guestName, toParam],
   )
 
-  const shareUrl = useMemo(() => {
-    if (typeof window === 'undefined' || !guestName) return ''
-    const token = encodeShareState(guestName, guestAnswers, christmasConfig.questions)
-    const url = new URL(window.location.href)
-    url.searchParams.set('res', token)
-    return url.toString()
-  }, [guestName, guestAnswers])
+  const buildShareUrl = useCallback(
+    (wish: string) => {
+      if (typeof window === 'undefined' || !guestName) return ''
+      const token = encodeShareState(guestName, guestAnswers, christmasConfig.layers, wish)
+      const url = new URL(window.location.href)
+      url.searchParams.set('res', token)
+      return url.toString()
+    },
+    [guestName, guestAnswers],
+  )
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden">
-      <SnowCanvas skyTheme={skyTheme} />
+      <SnowCanvas palette={livePalette} burstCount={burstCount} />
 
       {/* 右上角音乐开关 */}
       <button
@@ -137,30 +144,35 @@ export function App() {
           welcomeTitle={christmasConfig.welcomeTitle}
           welcomeLetter={christmasConfig.welcomeLetter}
           initialName={easterEgg?.displayName ?? ''}
-          onStart={handleStartQuiz}
+          onStart={handleStartClimb}
         />
       )}
 
-      {stage === 'quiz' && (
-        <QuizStage
+      {stage === 'climb' && (
+        <ClimbStage
           hostName={christmasConfig.hostName}
           guestName={guestName}
-          questions={christmasConfig.questions}
+          layers={christmasConfig.layers}
           hostAnswers={christmasConfig.hostAnswers}
+          onBurstParticle={triggerBurst}
           onAnswerSound={(matched) => audioManager.playBellChime(matched)}
-          onComplete={handleCompleteQuiz}
+          onComplete={handleCompleteClimb}
         />
       )}
 
-      {stage === 'result' && resonanceResult && (
-        <ResonanceStage
+      {stage === 'summit' && climbResult && (
+        <SummitAndFinaleStage
           hostName={christmasConfig.hostName}
           guestName={guestName}
-          result={resonanceResult}
+          hostWish={christmasConfig.hostWish}
+          initialGuestWish={sharedWish}
+          result={climbResult}
           defaultGiftMessage={christmasConfig.defaultGiftMessage}
           easterEgg={easterEgg}
-          shareUrl={shareUrl}
+          buildShareUrl={buildShareUrl}
           isSharedView={isSharedView}
+          onBurstParticle={triggerBurst}
+          onSummonSantaSound={() => audioManager.playBellChime(true)}
           onReplay={handleReplay}
         />
       )}

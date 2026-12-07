@@ -1,26 +1,14 @@
 import type {
+  ClimbLayerQuestion,
+  ClimbResult,
   EasterEgg,
-  LightStyle,
-  OrnamentTheme,
-  QuizQuestion,
-  ResonanceResult,
-  SkyTheme,
-  TreeAppearance,
-  TreeBase,
+  GingerbreadStyle,
+  PlacedOrnament,
   TreePalette,
-  TreeShape,
-  TreeTopper,
   TreeTrait,
 } from '../types/christmas'
 
 const TRAIT_ORDER: TreeTrait[] = ['warmth', 'dreamy', 'classic', 'playful']
-
-const SHAPE_BY_TRAIT: Record<TreeTrait, TreeShape> = {
-  warmth: 'classic-pine',
-  dreamy: 'slender-fir',
-  classic: 'fluffy-cedar',
-  playful: 'layered-cartoon',
-}
 
 const PALETTE_BY_TRAIT: Record<TreeTrait, TreePalette> = {
   warmth: 'caramel-gold',
@@ -29,44 +17,56 @@ const PALETTE_BY_TRAIT: Record<TreeTrait, TreePalette> = {
   playful: 'aurora-rose',
 }
 
-const BASE_BY_TRAIT: Record<TreeTrait, TreeBase> = {
-  warmth: 'cozy-pot',
-  dreamy: 'snow-mound',
-  classic: 'wood-stump',
-  playful: 'gift-pile',
+/** 根据性格主倾向为姜饼人自动换色（饼干底色 + 糖霜勾边 + 围巾配色） */
+export const GINGERBREAD_BY_TRAIT: Record<TreeTrait, GingerbreadStyle> = {
+  warmth: {
+    bodyColor: '#c67d3b',
+    icingColor: '#fef3c7',
+    scarfColor: '#ef4444',
+    cheekColor: '#fb7185',
+  },
+  dreamy: {
+    bodyColor: '#8b5e3c',
+    icingColor: '#bae6fd',
+    scarfColor: '#38bdf8',
+    cheekColor: '#f472b6',
+  },
+  classic: {
+    bodyColor: '#b45309',
+    icingColor: '#ffffff',
+    scarfColor: '#10b981',
+    cheekColor: '#fda4af',
+  },
+  playful: {
+    bodyColor: '#d97757',
+    icingColor: '#fbcfe8',
+    scarfColor: '#a855f7',
+    cheekColor: '#fb7185',
+  },
 }
 
-const TOPPER_BY_TRAIT: Record<TreeTrait, TreeTopper> = {
-  warmth: 'star',
-  dreamy: 'moon',
-  classic: 'angel',
-  playful: 'bow',
-}
-
-const LIGHT_BY_TRAIT: Record<TreeTrait, LightStyle> = {
-  warmth: 'warm-amber',
-  dreamy: 'ice-blue',
-  classic: 'multicolor',
-  playful: 'rose-gold',
-}
-
-const ORNAMENT_BY_TRAIT: Record<TreeTrait, OrnamentTheme> = {
-  warmth: 'cozy-knits',
-  dreamy: 'celestial-stars',
-  classic: 'classic-bells',
-  playful: 'gingerbread-cocoa',
-}
-
-const SKY_BY_TRAIT: Record<TreeTrait, SkyTheme> = {
-  warmth: 'cabin-warmth',
-  dreamy: 'aurora-night',
-  classic: 'silent-midnight',
-  playful: 'pink-twilight',
+const PERSONALITY_COPY: Record<TreeTrait, { title: string; summary: string }> = {
+  warmth: {
+    title: '炉火暖阳型 · 温柔的冬日光源',
+    summary: '你的心里装着一家永远亮着暖灯的小屋，总能用踏实的陪伴和细碎的善意，把身边的冬天烘得暖融融的。',
+  },
+  dreamy: {
+    title: '极光星夜型 · 自由的雪国旅人',
+    summary: '你有着通透而浪漫的内心世界，喜欢保留一点安静的想象空间，在漫天风雪里也能听见星光落下的声音。',
+  },
+  classic: {
+    title: '松林常青型 · 珍重记忆的守护者',
+    summary: '你重情重义、珍惜每一段长久的陪伴。对你来说，最动人的圣诞魔法不是奇迹，而是重要的人一直都在身旁。',
+  },
+  playful: {
+    title: '糖霜童话型 · 发光的惊喜制造机',
+    summary: '你心里永远住着对世界充满好奇的小孩，总能把平淡的日常过出奇思妙想，有你在的冬天永远不会无聊。',
+  },
 }
 
 export function calculateTraitScores(
   answers: Record<string, string>,
-  questions: QuizQuestion[],
+  layers: ClimbLayerQuestion[],
 ): Record<TreeTrait, number> {
   const scores: Record<TreeTrait, number> = {
     warmth: 0,
@@ -75,9 +75,9 @@ export function calculateTraitScores(
     playful: 0,
   }
 
-  for (const question of questions) {
-    const selectedId = answers[question.id]
-    const option = question.options.find((opt) => opt.id === selectedId)
+  for (const layer of layers) {
+    const selectedId = answers[layer.id]
+    const option = layer.options.find((opt) => opt.id === selectedId)
     if (!option) continue
 
     for (const trait of TRAIT_ORDER) {
@@ -88,138 +88,57 @@ export function calculateTraitScores(
   return scores
 }
 
-function rankTraits(scores: Record<TreeTrait, number>): [TreeTrait, TreeTrait] {
-  const sorted = [...TRAIT_ORDER].sort((a, b) => scores[b] - scores[a])
-  return [sorted[0], sorted[1] ?? sorted[0]]
+export function getDominantTrait(scores: Record<TreeTrait, number>): TreeTrait {
+  return [...TRAIT_ORDER].sort((a, b) => scores[b] - scores[a])[0] ?? 'warmth'
 }
 
-/**
- * 根据心理测试维度得分，综合生成圣诞树的 3 个本体维度和 3 个装饰氛围维度
- * 主导维度决定树形、底座、光效；次主导维度混入色彩或树顶，使每棵树都更有层次感
- */
-export function generateTreeAppearance(
-  answers: Record<string, string>,
-  questions: QuizQuestion[],
-  hostAnswers?: Record<string, string>,
-): TreeAppearance {
-  const scores = calculateTraitScores(answers, questions)
-  const [primary, secondary] = rankTraits(scores)
-
-  const answerOrbs = questions
-    .filter((q) => answers[q.id])
-    .map((q) => {
-      const guestOpt = q.options.find((o) => o.id === answers[q.id])
-      const hostOpt = hostAnswers ? q.options.find((o) => o.id === hostAnswers[q.id]) : undefined
-      return {
-        questionId: q.id,
-        matched: Boolean(hostOpt && guestOpt && hostOpt.id === guestOpt.id),
-        guestColor: guestOpt?.orbColor ?? '#fbbf24',
-        hostColor: hostOpt?.orbColor ?? '#93c5fd',
-        tag: guestOpt?.tag ?? '',
-      }
-    })
-
-  // 当次高分接近最高分时，用次高分微调树顶与灯串，创造更多组合可能
-  const closeSecond = scores[secondary] >= scores[primary] * 0.7 && secondary !== primary
-
-  return {
-    shape: SHAPE_BY_TRAIT[primary],
-    palette: PALETTE_BY_TRAIT[primary],
-    base: BASE_BY_TRAIT[primary],
-    topper: TOPPER_BY_TRAIT[closeSecond ? secondary : primary],
-    lights: LIGHT_BY_TRAIT[closeSecond ? secondary : primary],
-    ornamentTheme: ORNAMENT_BY_TRAIT[primary],
-    skyTheme: SKY_BY_TRAIT[primary],
-    dominantTrait: primary,
-    answerOrbs,
-  }
-}
-
-function getResonanceCopy(percent: number, hostName: string, guestName: string): { title: string; description: string } {
-  if (percent >= 80) {
-    return {
-      title: '冬日双子星 · 灵魂共振',
-      description: `${guestName} 与 ${hostName} 的心意几乎同频！你们对这个冬夜的期待惊人地一致，这棵树上满载着双倍闪耀的金色星光。`,
-    }
-  }
-  if (percent >= 55) {
-    return {
-      title: '星光交织 · 默契同行',
-      description: `${guestName} 和 ${hostName} 有着恰到好处的默契，既有相似的温暖底色，又各自带着一点点独特的惊喜。`,
-    }
-  }
-  if (percent >= 30) {
-    return {
-      title: '奇妙反差 · 互补星河',
-      description: `虽然 ${guestName} 和 ${hostName} 偏爱着不同的冬日风景，但正因为这份互补，才让这棵共同圣诞树挂满了双色星光！`,
-    }
-  }
-  return {
-    title: '平行宇宙的圣诞奇遇',
-    description: `${guestName} 与 ${hostName} 就像是雪夜里两条截然不同却同样迷人的轨迹——因为这棵树，你们的世界在此刻温柔交汇。`,
-  }
-}
-
-export function buildResonanceResult(
-  hostName: string,
-  guestName: string,
+export function buildClimbResult(
   hostAnswers: Record<string, string>,
   guestAnswers: Record<string, string>,
-  questions: QuizQuestion[],
-): ResonanceResult {
-  const hostTree = generateTreeAppearance(hostAnswers, questions)
-  const guestTree = generateTreeAppearance(guestAnswers, questions, hostAnswers)
+  layers: ClimbLayerQuestion[],
+): ClimbResult {
+  const guestScores = calculateTraitScores(guestAnswers, layers)
+  const hostScores = calculateTraitScores(hostAnswers, layers)
+  const guestTrait = getDominantTrait(guestScores)
+  const hostTrait = getDominantTrait(hostScores)
+
+  // 第一层选项直接影响树的底色；未选第一层时回退到主性格配色
+  const l1Opt = layers[0]?.options.find((o) => o.id === guestAnswers[layers[0].id])
+  const palette: TreePalette = l1Opt?.paletteOverride ?? PALETTE_BY_TRAIT[guestTrait]
 
   let matchedCount = 0
-  for (const q of questions) {
-    if (hostAnswers[q.id] && hostAnswers[q.id] === guestAnswers[q.id]) {
-      matchedCount += 1
-    }
+  const ornaments: PlacedOrnament[] = []
+
+  for (const layer of layers) {
+    const opt = layer.options.find((o) => o.id === guestAnswers[layer.id])
+    if (!opt) continue
+    const matchedHost = Boolean(hostAnswers[layer.id] && hostAnswers[layer.id] === opt.id)
+    if (matchedHost) matchedCount += 1
+
+    ornaments.push({
+      layerNumber: layer.layerNumber,
+      questionId: layer.id,
+      optionId: opt.id,
+      ornamentName: opt.ornamentName,
+      ornamentKind: opt.ornamentKind,
+      color: opt.color,
+      psychologyHint: opt.psychologyHint,
+      matchedHost,
+    })
   }
 
-  const totalCount = questions.length
-  // 基础分 + 维度余弦倾向加权，避免即使选项没完全重合时显得太低
-  const exactRatio = totalCount > 0 ? matchedCount / totalCount : 0
-  const hostScores = calculateTraitScores(hostAnswers, questions)
-  const guestScores = calculateTraitScores(guestAnswers, questions)
-
-  let dot = 0
-  let normA = 0
-  let normB = 0
-  for (const trait of TRAIT_ORDER) {
-    dot += hostScores[trait] * guestScores[trait]
-    normA += hostScores[trait] ** 2
-    normB += guestScores[trait] ** 2
-  }
-  const traitCosine = normA > 0 && normB > 0 ? dot / (Math.sqrt(normA) * Math.sqrt(normB)) : 0
-  const similarityPercent = Math.min(99, Math.max(25, Math.round((exactRatio * 0.65 + traitCosine * 0.35) * 100)))
-
-  // 融合树：保留一方的树形与另一方的配色/氛围，将一致选择转为金色共鸣挂件
-  const mergedTree: TreeAppearance = {
-    shape: guestTree.shape,
-    palette: similarityPercent >= 65 ? hostTree.palette : guestTree.palette,
-    base: hostTree.base,
-    topper: similarityPercent >= 50 ? 'star' : guestTree.topper,
-    lights: hostTree.lights === guestTree.lights ? hostTree.lights : 'warm-amber',
-    ornamentTheme: guestTree.ornamentTheme,
-    skyTheme: hostTree.skyTheme,
-    dominantTrait: guestTree.dominantTrait,
-    isMerged: true,
-    resonanceCount: matchedCount,
-    answerOrbs: guestTree.answerOrbs,
-  }
-
-  const { title, description } = getResonanceCopy(similarityPercent, hostName, guestName)
+  const copy = PERSONALITY_COPY[guestTrait]
 
   return {
-    similarityPercent,
-    title,
-    description,
+    palette,
+    dominantTrait: guestTrait,
+    personalityTitle: copy.title,
+    personalitySummary: copy.summary,
     matchedCount,
-    totalCount,
-    hostTree,
-    guestTree,
-    mergedTree,
+    totalCount: layers.length,
+    ornaments,
+    hostGingerbread: GINGERBREAD_BY_TRAIT[hostTrait],
+    guestGingerbread: GINGERBREAD_BY_TRAIT[guestTrait],
   }
 }
 
@@ -251,12 +170,19 @@ export function findEasterEgg(
 interface SharePayload {
   n: string
   a: string[]
+  w?: string
 }
 
-export function encodeShareState(guestName: string, answers: Record<string, string>, questions: QuizQuestion[]): string {
+export function encodeShareState(
+  guestName: string,
+  answers: Record<string, string>,
+  layers: ClimbLayerQuestion[],
+  guestWish?: string,
+): string {
   const payload: SharePayload = {
     n: guestName,
-    a: questions.map((q) => answers[q.id] ?? ''),
+    a: layers.map((l) => answers[l.id] ?? ''),
+    w: guestWish?.trim() || undefined,
   }
   const json = JSON.stringify(payload)
   const bytes = new TextEncoder().encode(json)
@@ -269,8 +195,8 @@ export function encodeShareState(guestName: string, answers: Record<string, stri
 
 export function decodeShareState(
   token: string,
-  questions: QuizQuestion[],
-): { guestName: string; answers: Record<string, string> } | null {
+  layers: ClimbLayerQuestion[],
+): { guestName: string; answers: Record<string, string>; guestWish: string } | null {
   try {
     const base64 = token.replace(/-/g, '+').replace(/_/g, '/')
     const pad = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4))
@@ -284,13 +210,13 @@ export function decodeShareState(
     if (!parsed.n || !Array.isArray(parsed.a)) return null
 
     const answers: Record<string, string> = {}
-    questions.forEach((q, idx) => {
+    layers.forEach((l, idx) => {
       if (parsed.a[idx]) {
-        answers[q.id] = parsed.a[idx]
+        answers[l.id] = parsed.a[idx]
       }
     })
 
-    return { guestName: parsed.n, answers }
+    return { guestName: parsed.n, answers, guestWish: parsed.w ?? '' }
   } catch {
     return null
   }
