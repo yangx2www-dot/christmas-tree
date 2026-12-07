@@ -3,8 +3,8 @@ import { toPng } from 'html-to-image'
 import { Check, Copy, Download, Gift, RotateCcw, Sparkles, Stars, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ClimbResult, EasterEgg, GingerbreadAccessory } from '../types/christmas'
-import { ClimbableTreeSVG } from './ClimbableTreeSVG'
 import { GingerbreadManSVG } from './GingerbreadManSVG'
+import { RealisticTreeCanvas } from './RealisticTreeCanvas'
 import { SantaSleighSVG } from './SantaSleighSVG'
 
 interface SummitAndFinaleStageProps {
@@ -323,13 +323,14 @@ export function SummitAndFinaleStage({
               {/* 全景大树 + 树顶双姜饼人 & 愿望展示 */}
               <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
                 <div className="flex justify-center md:col-span-6">
-                  <ClimbableTreeSVG
-                    palette={result.palette}
-                    ornaments={result.ornaments}
-                    fullView
-                    summitLit
-                    className="h-[370px] w-full max-w-[300px]"
-                  />
+                  <div className="h-[380px] w-full max-w-[310px] overflow-hidden rounded-2xl border border-amber-200/20 shadow-2xl">
+                    <RealisticTreeCanvas
+                      palette={result.palette}
+                      ornaments={result.ornaments}
+                      currentLayer={7}
+                      fullView
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-4 md:col-span-6">
