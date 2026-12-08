@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import type { ClimbLayerQuestion, TreePalette } from '../types/christmas'
 import { buildClimbResult } from '../utils/treeGenerator'
 import { OrnamentIconSVG } from './OrnamentIconSVG'
-import { RealisticTreeCanvas } from './RealisticTreeCanvas'
+import { ParticleTree3D } from './ParticleTree3D'
 
 interface ClimbStageProps {
   hostName: string
@@ -78,14 +78,14 @@ export function ClimbStage({
 
   return (
     <div className="relative z-10 flex min-h-screen w-full flex-col sm:h-screen sm:flex-row sm:overflow-hidden">
-      {/* 左侧（主导视觉）：写实 2D 穿梭爬树视窗（电脑端强制左右分屏） */}
+      {/* 左侧（主导视觉）：Three.js 3万颗发光粒子螺旋爬树视窗（电脑端强制左右分屏） */}
       <div className="relative h-[45vh] w-full shrink-0 overflow-hidden border-b border-amber-200/15 sm:h-screen sm:w-[56%] sm:border-r sm:border-b-0">
-        <RealisticTreeCanvas
+        <ParticleTree3D
           palette={livePalette}
           ornaments={liveResult.ornaments}
           currentLayer={currentLayer.layerNumber}
           fullView={fullView}
-          burstSignal={localBurst}
+          meteorSignal={localBurst}
         />
 
         {/* 左上角层数与位置状态 */}
@@ -97,7 +97,9 @@ export function ClimbStage({
               : `穿梭攀升中 · 第 ${currentLayer.layerNumber} / ${layers.length} 层`}
           </span>
           <span className="pl-1 text-[11px] text-slate-300/85 drop-shadow">
-            {guestName} 正在从树根向上攀登，{hostName} 在树顶星光旁等你
+            {fullView
+              ? '拖动画面可 360° 自由旋转欣赏整棵星光树'
+              : `${guestName} 正绕树盘旋攀登，每答一题点亮流苏与专属装饰`}
           </span>
         </div>
 

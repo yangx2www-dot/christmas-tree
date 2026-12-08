@@ -4,7 +4,7 @@ import { Check, Copy, Download, Gift, RotateCcw, Sparkles, Stars, X } from 'luci
 import { useEffect, useRef, useState } from 'react'
 import type { ClimbResult, EasterEgg, GingerbreadAccessory } from '../types/christmas'
 import { GingerbreadManSVG } from './GingerbreadManSVG'
-import { RealisticTreeCanvas } from './RealisticTreeCanvas'
+import { ParticleTree3D } from './ParticleTree3D'
 import { SantaSleighSVG } from './SantaSleighSVG'
 
 interface SummitAndFinaleStageProps {
@@ -323,13 +323,18 @@ export function SummitAndFinaleStage({
               {/* 全景大树 + 树顶双姜饼人 & 愿望展示 */}
               <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
                 <div className="flex justify-center md:col-span-6">
-                  <div className="h-[380px] w-full max-w-[310px] overflow-hidden rounded-2xl border border-amber-200/20 shadow-2xl">
-                    <RealisticTreeCanvas
+                  <div className="relative h-[380px] w-full max-w-[320px] overflow-hidden rounded-2xl border border-amber-200/20 shadow-2xl">
+                    <ParticleTree3D
                       palette={result.palette}
                       ornaments={result.ornaments}
                       currentLayer={7}
                       fullView
+                      meteorSignal={phase === 'finale' ? 1 : 0}
+                      meteorToSummit
                     />
+                    <span className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-full bg-slate-950/65 px-2.5 py-0.5 text-[10px] text-amber-200/80 backdrop-blur-sm">
+                      可拖拽 360° 旋转
+                    </span>
                   </div>
                 </div>
 
