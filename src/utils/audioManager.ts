@@ -2,7 +2,7 @@
  * 圣诞氛围音频管理器：
  * 1. 优先播放用户放到 public/music/christmas.mp3 的歌曲
  * 2. 若未提供 MP3，则使用 Web Audio API 演奏温柔的圣诞八音盒旋律
- * 3. 提供答题时的清脆铃铛反馈音效
+ * 3. 提供答题铃铛、指尖拨动星尘音符、星云炸裂琶音、暴雪摇一摇铃声反馈
  */
 class ChristmasAudioManager {
   private ctx: AudioContext | null = null
@@ -11,6 +11,7 @@ class ChristmasAudioManager {
   private isPlaying = false
   private usingMp3 = false
   private noteIndex = 0
+  private lastTouchNoteAt = 0
 
   // 《We Wish You a Merry Christmas》八音盒音符频率 (Hz)
   private readonly melody: Array<{ freq: number; dur: number }> = [
@@ -46,10 +47,25 @@ class ChristmasAudioManager {
     { freq: 523.25, dur: 840 }, // C5
   ]
 
+  // 梦幻圣诞五声音阶（无论怎么随手滑动都和谐悦耳）
+  private readonly celestaScale: number[] = [
+    523.25, // C5
+    587.33, // D5
+    659.25, // E5
+    783.99, // G5
+    880.0, // A5
+    1046.5, // C6
+    1174.66, // D6
+    1318.51, // E6
+    1567.98, // G6
+  ]
+
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       if (AudioCtx) {
         this.ctx = new AudioCtx()
       }
@@ -60,23 +76,35 @@ class ChristmasAudioManager {
     return this.ctx
   }
 
-  private playTone(freq: number, durationMs: number, volume = 0.045, type: OscillatorType = 'sine') {
+  /** 在微信 / iOS 首次用户手势中安全解锁音频上下文 */
+  unlock() {
+    this.ensureContext()
+  }
+
+  private playTone(
+    freq: number,
+    durationMs: number,
+    volume = 0.045,
+    type: OscillatorType = 'sine',
+    delaySec = 0,
+  ) {
     const ctx = this.ensureContext()
     if (!ctx) return
 
+    const startTime = ctx.currentTime + delaySec
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
     osc.type = type
-    osc.frequency.setValueAtTime(freq, ctx.currentTime)
+    osc.frequency.setValueAtTime(freq, startTime)
 
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + 0.025)
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationMs / 1000)
+    gain.gain.setValueAtTime(0.0001, startTime)
+    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.018)
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationMs / 1000)
 
     osc.connect(gain)
     gain.connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + durationMs / 1000 + 0.05)
+    osc.start(startTime)
+    osc.stop(startTime + durationMs / 1000 + 0.06)
   }
 
   private scheduleNextNote = () => {
@@ -133,15 +161,62 @@ class ChristmasAudioManager {
   playBellChime(matched: boolean) {
     if (!this.isPlaying) return
     if (matched) {
-      // 共鸣和弦铃声
-      this.playTone(783.99, 320, 0.045, 'sine')
-      setTimeout(() => this.playTone(1046.5, 450, 0.05, 'sine'), 90)
-      setTimeout(() => this.playTone(1318.51, 550, 0.04, 'sine'), 180)
+      this.playTone(783.99, 320, 0.045, 'sine', 0)
+      this.playTone(1046.5, 450, 0.05, 'sine', 0.09)
+      this.playTone(1318.51, 550, 0.04, 'sine', 0.18)
     } else {
-      // 轻柔双音叮咚
-      this.playTone(659.25, 260, 0.035, 'sine')
-      setTimeout(() => this.playTone(880.0, 340, 0.03, 'sine'), 110)
+      this.playTone(659.25, 260, 0.035, 'sine', 0)
+      this.playTone(880.0, 340, 0.03, 'sine', 0.11)
     }
+  }
+
+  /**
+   * 指尖触碰/滑过圣诞树时演奏晶莹的八音盒钢片琴音符
+   * @param normalizedHeight 0(树底) ~ 1(树顶)
+   * @param isTap 是否为主动点击（点击声音略响且带和弦）
+   */
+  playTouchNote(normalizedHeight: number, isTap = false) {
+    const now = performance.now()
+    if (!isTap && now - this.lastTouchNoteAt < 125) return
+    this.lastTouchNoteAt = now
+
+    const clamped = Math.max(0, Math.min(0.999, normalizedHeight))
+    const idx = Math.floor(clamped * this.celestaScale.length)
+    const freq = this.celestaScale[idx] ?? 783.99
+
+    this.playTone(freq, isTap ? 520 : 320, isTap ? 0.048 : 0.026, 'sine', 0)
+    this.playTone(freq * 2, isTap ? 300 : 180, isTap ? 0.015 : 0.008, 'triangle', 0.01)
+    if (isTap) {
+      const harmony = this.celestaScale[Math.min(this.celestaScale.length - 1, idx + 2)]
+      this.playTone(harmony, 460, 0.024, 'sine', 0.055)
+    }
+  }
+
+  /** 星云炸裂 / 聚拢成树时的流光琶音 */
+  playNebulaSweep(exploding: boolean) {
+    const notes = exploding
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98]
+      : [1567.98, 1318.51, 1046.5, 783.99, 659.25, 523.25]
+    notes.forEach((f, i) => {
+      this.playTone(f, 460, 0.032, 'sine', i * 0.055)
+      this.playTone(f * 1.5, 280, 0.01, 'triangle', i * 0.055 + 0.02)
+    })
+  }
+
+  /** 摇一摇 / 暴雪烟花彩蛋时的清脆圣诞铃铛雨 */
+  playCelebrationChime() {
+    const chord = [783.99, 987.77, 1174.66, 1567.98, 1318.51, 1760.0]
+    chord.forEach((f, i) => {
+      this.playTone(f, 520, 0.036, 'sine', i * 0.06)
+      this.playTone(f * 2, 240, 0.012, 'triangle', i * 0.06 + 0.02)
+    })
+  }
+
+  /** 点击点亮好友愿望星的暖心和弦 */
+  playStarLightUp() {
+    this.playTone(880.0, 280, 0.04, 'sine', 0)
+    this.playTone(1108.73, 360, 0.038, 'sine', 0.07)
+    this.playTone(1318.51, 520, 0.042, 'sine', 0.14)
   }
 }
 

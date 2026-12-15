@@ -1,0 +1,13 @@
+name = "christmas-tree-wishes"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+# 在 Cloudflare 网页后台创建 KV Namespace 后，把得到的 id 填到这里：
+[[kv_namespaces]]
+binding = "WISHES_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# 管理员隐藏/删除愿望的口令（访问网址后加 ?admin=你的口令 即可显示删除按钮）
+# 建议用 wrangler secret put ADMIN_SECRET 或在 Cloudflare Dashboard 变量里设置
+[vars]
+ADMIN_SECRET = "yang2026christmas"

@@ -25,6 +25,7 @@ export function App() {
   const [isSharedView, setIsSharedView] = useState(false)
   const [toParam, setToParam] = useState<string | null>(null)
   const [burstCount, setBurstCount] = useState(0)
+  const [summitPhase, setSummitPhase] = useState<'summit' | 'santa-flying' | 'finale'>('summit')
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -72,11 +73,19 @@ export function App() {
 
   const handleReplay = () => {
     if (window.location.search) {
-      window.history.replaceState({}, '', window.location.pathname)
+      const params = new URLSearchParams(window.location.search)
+      params.delete('res')
+      const nextSearch = params.toString()
+      window.history.replaceState(
+        {},
+        '',
+        nextSearch ? `${window.location.pathname}?${nextSearch}` : window.location.pathname,
+      )
     }
     setGuestAnswers({})
     setSharedWish('')
     setIsSharedView(false)
+    setSummitPhase('summit')
     setStage('welcome')
   }
 
@@ -109,15 +118,18 @@ export function App() {
       if (typeof window === 'undefined' || !guestName) return ''
       const token = encodeShareState(guestName, guestAnswers, christmasConfig.layers, wish)
       const url = new URL(window.location.href)
+      url.searchParams.delete('admin')
       url.searchParams.set('res', token)
       return url.toString()
     },
     [guestName, guestAnswers],
   )
 
+  const pauseBgSnow = stage === 'summit' && summitPhase === 'finale'
+
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
-      <SnowCanvas palette={livePalette} burstCount={burstCount} />
+    <div className="relative min-h-[100dvh] w-full overflow-hidden">
+      <SnowCanvas palette={livePalette} burstCount={burstCount} paused={pauseBgSnow} />
 
       {/* 右上角音乐开关 */}
       <button
@@ -174,6 +186,7 @@ export function App() {
           onBurstParticle={triggerBurst}
           onSummonSantaSound={() => audioManager.playBellChime(true)}
           onReplay={handleReplay}
+          onPhaseChange={setSummitPhase}
         />
       )}
     </div>

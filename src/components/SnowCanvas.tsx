@@ -5,6 +5,8 @@ interface SnowCanvasProps {
   palette?: TreePalette
   /** 每次数值变化时在屏幕中央上方触发一次金色星尘粒子爆发 */
   burstCount?: number
+  /** 当全屏 3D 场景接管画布时暂停 2D 飘雪以节省手机/微信端 GPU 开销 */
+  paused?: boolean
 }
 
 interface Snowflake {
@@ -46,9 +48,17 @@ const SKY_GRADIENTS: Record<TreePalette, string> = {
   'aurora-rose': 'from-[#170c24] via-[#2a1336] to-[#0e0f24]',
 }
 
-export function SnowCanvas({ palette = 'frost-silver', burstCount = 0 }: SnowCanvasProps) {
+export function SnowCanvas({
+  palette = 'frost-silver',
+  burstCount = 0,
+  paused = false,
+}: SnowCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const burstsRef = useRef<BurstParticle[]>([])
+  const pausedRef = useRef(paused)
+  useEffect(() => {
+    pausedRef.current = paused
+  }, [paused])
 
   useEffect(() => {
     if (burstCount <= 0) return
@@ -122,6 +132,11 @@ export function SnowCanvas({ palette = 'frost-silver', burstCount = 0 }: SnowCan
 
     let tick = 0
     const render = () => {
+      if (pausedRef.current) {
+        ctx.clearRect(0, 0, width, height)
+        animationFrameId = requestAnimationFrame(render)
+        return
+      }
       tick += 0.018
       ctx.clearRect(0, 0, width, height)
 

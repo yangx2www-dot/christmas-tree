@@ -2,6 +2,26 @@ export type TreeTrait = 'warmth' | 'dreamy' | 'classic' | 'playful'
 
 export type TreePalette = 'forest-emerald' | 'frost-silver' | 'caramel-gold' | 'aurora-rose'
 
+export type StarStyle = 'classic-5pt' | 'bethlehem-8pt'
+
+export type SnowIntensity = 'gentle' | 'blizzard'
+
+export type WishDisplayStyle = 'medallion' | 'orb'
+
+export interface SharedWish {
+  id: string
+  guestName: string
+  wish: string
+  palette: TreePalette
+  ornamentKind: OrnamentKind
+  ornamentName: string
+  color: string
+  likes: number
+  createdAt: number
+  isOwn?: boolean
+  isSeed?: boolean
+}
+
 /**
  * 24 个与 6 层 × 4 选项严格一一对应的专属挂件类型
  */

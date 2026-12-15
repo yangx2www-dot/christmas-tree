@@ -77,9 +77,9 @@ export function ClimbStage({
   }
 
   return (
-    <div className="relative z-10 flex min-h-screen w-full flex-col sm:h-screen sm:flex-row sm:overflow-hidden">
-      {/* 左侧（主导视觉）：Three.js 3万颗发光粒子螺旋爬树视窗（电脑端强制左右分屏） */}
-      <div className="relative h-[45vh] w-full shrink-0 overflow-hidden border-b border-amber-200/15 sm:h-screen sm:w-[56%] sm:border-r sm:border-b-0">
+    <div className="relative z-10 flex min-h-[100dvh] w-full flex-col sm:h-[100dvh] sm:flex-row sm:overflow-hidden">
+      {/* 左侧（主导视觉）：Three.js 发光粒子螺旋爬树视窗（电脑端左右分屏，手机端防重叠） */}
+      <div className="relative h-[44dvh] w-full shrink-0 overflow-hidden border-b border-amber-200/15 sm:h-[100dvh] sm:w-[56%] sm:border-r sm:border-b-0">
         <ParticleTree3D
           palette={livePalette}
           ornaments={liveResult.ornaments}
@@ -96,18 +96,18 @@ export function ClimbStage({
               ? '整棵圣诞树全景'
               : `穿梭攀升中 · 第 ${currentLayer.layerNumber} / ${layers.length} 层`}
           </span>
-          <span className="pl-1 text-[11px] text-slate-300/85 drop-shadow">
+          <span className="w-fit rounded-full bg-slate-950/55 px-2.5 py-0.5 text-[11px] text-amber-50/90 backdrop-blur-sm">
             {fullView
               ? '拖动画面可 360° 自由旋转欣赏整棵星光树'
               : `${guestName} 正绕树盘旋攀登，每答一题点亮流苏与专属装饰`}
           </span>
         </div>
 
-        {/* 右上角切换“查看整棵树全景”按钮 */}
+        {/* 切换“查看整棵树全景”按钮（手机端放在左下/右下避让顶部音乐按钮） */}
         <button
           type="button"
           onClick={() => setFullView((v) => !v)}
-          className="absolute top-4 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-200/35 bg-slate-950/75 px-3.5 py-1.5 text-xs font-medium text-amber-100 shadow-lg backdrop-blur-md transition hover:bg-slate-800 cursor-pointer lg:right-5"
+          className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-200/35 bg-slate-950/75 px-3.5 py-1.5 text-xs font-medium text-amber-100 shadow-lg backdrop-blur-md transition hover:bg-slate-800 cursor-pointer sm:top-4 sm:right-5 sm:bottom-auto"
         >
           {fullView ? (
             <>
@@ -175,7 +175,7 @@ export function ClimbStage({
       </div>
 
       {/* 右侧：干净精致的圣诞题目与 24 个严格对应的挂件选项 */}
-      <div className="flex flex-1 items-center justify-center bg-slate-950/75 px-5 py-7 backdrop-blur-xl sm:h-screen sm:w-[44%] sm:overflow-y-auto sm:px-7 lg:px-10">
+      <div className="flex flex-1 items-center justify-center bg-slate-950/75 px-5 py-6 backdrop-blur-xl sm:h-[100dvh] sm:w-[44%] sm:overflow-y-auto sm:px-7 lg:px-10">
         <div className="w-full max-w-lg">
           {/* 顶部阶梯进度 */}
           <div className="mb-6 flex items-center gap-1.5">
