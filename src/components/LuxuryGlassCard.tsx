@@ -19,7 +19,7 @@ interface LuxuryGlassCardProps extends HTMLAttributes<HTMLDivElement> {
 
 /**
  * ✦ Option C · 暖冬丝绒绘本（Warm Aurora Velvet）奢华玻璃容器
- * - 【03 流光边框 Border Beam】：绯红→香槟金 conic-gradient 高光沿圆角边框 4s 旋转 + 外层柔光晕
+ * - 【03 流光边框 Border Beam】：conic-gradient 绯红→亮香槟金高光沿圆角边框 4s 匀速旋转 + 外层柔光晕，内层纯色深面板遮住仅露 2px 流光细边
  * - 【04 聚光灯 Spotlight】：跟随指针的面板内部径向光晕，中心微亮、边缘柔和衰减，离开淡出
  */
 export function LuxuryGlassCard({
@@ -30,7 +30,7 @@ export function LuxuryGlassCard({
   roundedClass = 'rounded-[26px]',
   className = '',
   innerClassName = '',
-  spotlightColor = 'rgba(244, 63, 94, 0.14)',
+  spotlightColor = 'rgba(244, 63, 94, 0.17)',
   ...rest
 }: LuxuryGlassCardProps) {
   const spotRef = useRef<HTMLDivElement | null>(null)
@@ -53,8 +53,8 @@ export function LuxuryGlassCard({
 
   const surfaceBg =
     variant === 'velvet'
-      ? 'bg-gradient-to-b from-[#2f1221]/92 via-[#23101d]/94 to-[#161224]/96'
-      : 'bg-gradient-to-b from-[#1a1d2d]/94 via-[#141726]/95 to-[#101321]/97'
+      ? 'bg-gradient-to-b from-[#2c1120] via-[#1f0f1c] to-[#131223]'
+      : 'bg-gradient-to-b from-[#171a2b] via-[#121526] to-[#0e111f]'
 
   return (
     <div
@@ -63,30 +63,30 @@ export function LuxuryGlassCard({
       className={`group relative isolate ${roundedClass} ${className}`}
       {...rest}
     >
-      {/* 外层极柔和流光扩散光晕 */}
+      {/* 外层柔和流光扩散光晕（明确 z-0，绝不被父级吃掉） */}
       {borderBeam && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute -inset-[3px] -z-20 overflow-hidden ${roundedClass} opacity-55 blur-md`}
+          className={`pointer-events-none absolute -inset-[4px] z-0 overflow-hidden ${roundedClass} opacity-65 blur-[10px]`}
         >
-          <div className="border-beam-conic absolute top-1/2 left-1/2 aspect-square w-[240%] -translate-x-1/2 -translate-y-1/2" />
+          <div className="border-beam-conic absolute top-1/2 left-1/2 aspect-square w-[260%] -translate-x-1/2 -translate-y-1/2" />
         </div>
       )}
 
-      {/* 精确 1.5px 流光边框主体层（4s 一圈 conic-gradient，padding 防止边距折叠） */}
-      <div className={`relative overflow-hidden ${roundedClass} p-[1.5px]`}>
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden ${roundedClass} bg-[#e8c872]/22`}
-        >
-          {borderBeam && (
-            <div className="border-beam-conic absolute top-1/2 left-1/2 aspect-square w-[240%] -translate-x-1/2 -translate-y-1/2 opacity-100" />
-          )}
-        </div>
+      {/* 精确 2px 流光边框主体层（z-10，旋转流光在 z-0，内层纯色遮罩在 z-10） */}
+      <div
+        className={`relative z-10 isolate overflow-hidden ${roundedClass} bg-[#e8c872]/18 p-[2px] shadow-[0_24px_72px_rgba(0,0,0,0.72)]`}
+      >
+        {borderBeam && (
+          <div
+            aria-hidden="true"
+            className="border-beam-conic pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[260%] -translate-x-1/2 -translate-y-1/2"
+          />
+        )}
 
-        {/* 内层暖冬丝绒 / 午夜靛蓝遮罩面板 */}
+        {/* 内层纯色深丝绒遮罩面板（仅露出外圈 2px 旋转流光边框） */}
         <div
-          className={`relative overflow-hidden ${roundedClass} ${surfaceBg} shadow-[0_24px_72px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,229,164,0.16)] backdrop-blur-xl ${innerClassName}`}
+          className={`relative z-10 overflow-hidden rounded-[calc(26px-2px)] ${surfaceBg} shadow-[inset_0_1px_0_rgba(255,229,164,0.18)] ${innerClassName}`}
         >
           {/* 顶部固有暖冬微光雾晕 */}
           <div
@@ -94,7 +94,7 @@ export function LuxuryGlassCard({
             className="pointer-events-none absolute inset-0 z-0"
             style={{
               backgroundImage:
-                'radial-gradient(280px circle at 50% 0%, rgba(244, 63, 94, 0.13), rgba(232, 200, 114, 0.07) 46%, transparent 74%)',
+                'radial-gradient(280px circle at 50% 0%, rgba(244, 63, 94, 0.14), rgba(232, 200, 114, 0.08) 46%, transparent 74%)',
             }}
           />
 
@@ -105,7 +105,7 @@ export function LuxuryGlassCard({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-300 ease-out"
               style={{
-                background: `radial-gradient(340px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${spotlightColor}, rgba(232, 200, 114, 0.085) 45%, transparent 72%)`,
+                background: `radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${spotlightColor}, rgba(232, 200, 114, 0.11) 42%, transparent 72%)`,
               }}
             />
           )}
@@ -129,7 +129,7 @@ interface SpotlightPanelProps extends HTMLAttributes<HTMLDivElement> {
 export function SpotlightPanel({
   children,
   className = '',
-  spotlightColor = 'rgba(232, 200, 114, 0.14)',
+  spotlightColor = 'rgba(232, 200, 114, 0.16)',
   ...rest
 }: SpotlightPanelProps) {
   const spotRef = useRef<HTMLDivElement | null>(null)
@@ -159,7 +159,7 @@ export function SpotlightPanel({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-300 ease-out"
         style={{
-          background: `radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${spotlightColor}, rgba(244, 63, 94, 0.06) 48%, transparent 74%)`,
+          background: `radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${spotlightColor}, rgba(244, 63, 94, 0.07) 48%, transparent 74%)`,
         }}
       />
       <div className="relative z-10">{children}</div>

@@ -426,29 +426,53 @@ export function SummitAndFinaleStage({
                 </span>
               </div>
 
-              {/* 暖冬星夜角色画框 + 底部双胶囊角色徽章 */}
-              <div className="relative overflow-hidden rounded-[18px] border border-[#e8c872]/25 bg-[radial-gradient(ellipse_at_50%_32%,rgba(244,63,94,0.22),rgba(18,21,40,0.92)_70%)] px-3 pt-4 pb-11">
-                <div className="flex items-end justify-around gap-2">
-                  <GingerbreadManSVG
-                    style={hostGingerbread}
-                    className="h-32 w-28 sm:h-36 sm:w-32"
-                  />
-                  <span className="mb-14 text-sm text-[#e8c872]/80">✦</span>
-                  <GingerbreadManSVG
-                    style={customizedGuestGingerbread}
-                    className="h-32 w-28 sm:h-36 sm:w-32"
-                  />
+              {/* 暖冬烛光雪地实景绘本画框 + 两个实时换装的 3D Pixar 姜饼人站在雪堆上 */}
+              <div className="relative overflow-hidden rounded-[18px] border border-[#e8c872]/35 bg-[#121528] shadow-[inset_0_0_24px_rgba(0,0,0,0.55)]">
+                {/* 实景暖冬木灯笼烛光雪地背景 */}
+                <img
+                  src="./gingerbread/storybook-stage.jpg"
+                  alt="暖冬烛光雪地圣诞绘本舞台"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center brightness-95"
+                />
+                {/* 柔化顶部与底部暗角，让双姜饼人和底部徽章融合得天衣无缝 */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#121528]/35 via-transparent to-[#121528]/92"
+                />
+
+                {/* 双 3D 姜饼人稳稳立于雪堆中央 */}
+                <div className="relative z-10 flex items-end justify-center gap-3 px-6 pt-6 pb-11 sm:gap-6">
+                  <div className="relative flex flex-col items-center">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-1 h-4 w-20 rounded-full bg-black/45 blur-md"
+                    />
+                    <GingerbreadManSVG
+                      style={hostGingerbread}
+                      className="h-32 w-28 sm:h-36 sm:w-32"
+                    />
+                  </div>
+                  <div className="relative flex flex-col items-center">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-1 h-4 w-20 rounded-full bg-black/45 blur-md"
+                    />
+                    <GingerbreadManSVG
+                      style={customizedGuestGingerbread}
+                      className="h-32 w-28 sm:h-36 sm:w-32"
+                    />
+                  </div>
                 </div>
 
                 {/* 底部双角色精致徽章条 */}
-                <div className="absolute inset-x-0 bottom-0 flex items-center justify-around gap-2 bg-gradient-to-t from-[#121528] via-[#121528]/90 to-transparent px-2.5 pt-5 pb-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c872]/35 bg-[#121528]/92 px-3 py-1 text-[11px] font-medium text-[#e0e2ef] shadow-sm">
+                <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-around gap-2 bg-gradient-to-t from-[#121528] via-[#121528]/88 to-transparent px-2.5 pt-5 pb-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c872]/40 bg-[#121528]/90 px-3 py-1 text-[11px] font-medium text-[#e0e2ef] shadow-md backdrop-blur-md">
                     <span className="h-2 w-2 rounded-full bg-[#e8c872] shadow-[0_0_8px_#e8c872]" />
                     {hostName} · 金色小铃铛
                   </span>
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-[#121528]/92 px-3 py-1 text-[11px] font-medium text-[#e0e2ef] shadow-sm transition-colors duration-300"
-                    style={{ borderColor: `${scarfColor}70` }}
+                    className="inline-flex items-center gap-1.5 rounded-full border bg-[#121528]/90 px-3 py-1 text-[11px] font-medium text-[#e0e2ef] shadow-md backdrop-blur-md transition-colors duration-300"
+                    style={{ borderColor: `${scarfColor}85` }}
                   >
                     <span
                       className="h-2 w-2 rounded-full"

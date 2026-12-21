@@ -65,10 +65,11 @@
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    transparent 230deg,
-    rgba(244, 63, 94, 0.72) 280deg,
-    rgba(232, 200, 114, 0.96) 322deg,
-    rgba(255, 229, 164, 0.95) 344deg,
+    transparent 215deg,
+    rgba(244, 63, 94, 0.9) 268deg,
+    rgba(255, 229, 164, 1) 312deg,
+    rgba(255, 255, 255, 1) 334deg,
+    rgba(232, 200, 114, 0.95) 348deg,
     transparent 360deg
   );
   animation: borderBeamSpin 4s linear infinite;
