@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import type { Language } from '../i18n/translations'
 import type {
   PlacedOrnament,
   SharedWish,
@@ -49,6 +50,8 @@ export interface ParticleTree3DProps {
   wishDisplayStyle?: WishDisplayStyle
   /** 是否显示树身 3D 金属彩球 */
   showBaubles?: boolean
+  /** 当前界面语言（控制十二星座铭牌中英文） */
+  lang?: Language
   /** 当前聚焦选中的愿望星 ID */
   selectedWishId?: string | null
   /** 点击树上某颗愿望星时回调 */
@@ -483,11 +486,12 @@ const TREE_VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * mvPosition;
 
     float sizePulse = 1.0
-      + neonFlash * (aKind > 0.5 ? 0.32 : 0.10)
-      + ribbonWave1 * 0.22
-      + pulseGlow * 0.38
-      + hoverGlow * 0.24;
-    gl_PointSize = aScale * sizePulse * uPixelRatio * (145.0 / max(1.5, -mvPosition.z));
+      + neonFlash * (aKind > 0.5 ? 0.28 : 0.08)
+      + ribbonWave1 * 0.18
+      + pulseGlow * 0.34
+      + hoverGlow * 0.22;
+    float rawPoint = aScale * sizePulse * uPixelRatio * (128.0 / max(2.2, -mvPosition.z));
+    gl_PointSize = clamp(rawPoint, 1.4 * uPixelRatio, 9.5 * uPixelRatio);
   }
 `
 
@@ -554,7 +558,8 @@ const RIBBON_VERTEX_SHADER = /* glsl */ `
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-    gl_PointSize = aSize * (0.75 + energy * 0.4) * uPixelRatio * (135.0 / max(1.5, -mvPosition.z));
+    float rawRib = aSize * (0.72 + energy * 0.35) * uPixelRatio * (120.0 / max(2.2, -mvPosition.z));
+    gl_PointSize = clamp(rawRib, 1.4 * uPixelRatio, 8.5 * uPixelRatio);
   }
 `
 
@@ -645,6 +650,7 @@ export function ParticleTree3D({
   showSharedWishes = false,
   wishDisplayStyle = 'medallion',
   showBaubles = true,
+  lang = 'zh',
   selectedWishId = null,
   onSelectWish,
   onTouchNote,
@@ -663,6 +669,7 @@ export function ParticleTree3D({
   const showSharedWishesRef = useRef(showSharedWishes)
   const wishDisplayStyleRef = useRef(wishDisplayStyle)
   const showBaublesRef = useRef(showBaubles)
+  const langRef = useRef<Language>(lang)
   const sharedWishesRef = useRef(sharedWishes)
   const selectedWishIdRef = useRef(selectedWishId)
   const onSelectWishRef = useRef(onSelectWish)
@@ -673,6 +680,7 @@ export function ParticleTree3D({
   const triggerCelebrateRef = useRef<(() => void) | null>(null)
   const updatePaletteRef = useRef<((p: TreePalette) => void) | null>(null)
   const rebuildBaublesRef = useRef<((list: PlacedOrnament[]) => void) | null>(null)
+  const rebuildZodiacLabelsRef = useRef<((l: Language) => void) | null>(null)
   const rebuildWishesRef = useRef<((list: SharedWish[], style: WishDisplayStyle) => void) | null>(
     null,
   )
@@ -690,6 +698,7 @@ export function ParticleTree3D({
     showSharedWishesRef.current = showSharedWishes
     wishDisplayStyleRef.current = wishDisplayStyle
     showBaublesRef.current = showBaubles
+    langRef.current = lang
     sharedWishesRef.current = sharedWishes
     selectedWishIdRef.current = selectedWishId
     onSelectWishRef.current = onSelectWish
@@ -704,6 +713,10 @@ export function ParticleTree3D({
   useEffect(() => {
     rebuildBaublesRef.current?.(ornaments)
   }, [ornaments])
+
+  useEffect(() => {
+    rebuildZodiacLabelsRef.current?.(lang)
+  }, [lang])
 
   useEffect(() => {
     rebuildWishesRef.current?.(sharedWishes, wishDisplayStyle)
@@ -735,7 +748,8 @@ export function ParticleTree3D({
 
     const width = Math.max(1, container.clientWidth)
     const height = Math.max(1, container.clientHeight)
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2)
+    // 手机 Retina 同样启用 2x 高清渲染 + 抗锯齿，彻底告别手机端发糊画质
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
     const scene = new THREE.Scene()
     scene.fog = new THREE.FogExp2(NEON_THEMES[paletteRef.current].bg, 0.015)
@@ -753,8 +767,9 @@ export function ParticleTree3D({
     warmPoint.position.set(0, 1.5, 4)
     scene.add(warmPoint)
 
-    const fullViewZ = isMobile ? 21.0 : 18.6
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 130)
+    const aspect = width / height
+    const fullViewZ = aspect < 0.75 ? 20.4 : isMobile ? 19.2 : 18.2
+    const camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 130)
     if (fullViewRef.current) {
       camera.position.set(0, 1.45, fullViewZ)
     } else {
@@ -762,7 +777,7 @@ export function ParticleTree3D({
     }
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: !isMobile,
+      antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
@@ -770,18 +785,17 @@ export function ParticleTree3D({
     renderer.setSize(width, height)
     renderer.setPixelRatio(dpr)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 0.82
+    renderer.toneMappingExposure = 0.79
     container.appendChild(renderer.domElement)
 
-    // 精准阈值霓虹辉光：只让灯珠与流光波峰泛光，树身保持深邃绚烂不发白
-    const bloomScale = isMobile ? 0.65 : 1.0
+    // 全分辨率克制辉光：只让最亮的灯珠与星芒发散梦幻光晕，保证手机端挂件与树身锐利高清不发白
     const composer = new EffectComposer(renderer)
     composer.addPass(new RenderPass(scene, camera))
     const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(Math.max(1, width * bloomScale), Math.max(1, height * bloomScale)),
-      isMobile ? 0.34 : 0.4,
-      0.52,
-      0.66,
+      new THREE.Vector2(Math.max(1, width), Math.max(1, height)),
+      isMobile ? 0.28 : 0.36,
+      0.44,
+      0.74,
     )
     composer.addPass(bloomPass)
     composer.addPass(new OutputPass())
@@ -853,7 +867,7 @@ export function ParticleTree3D({
       positions[i * 3 + 1] = y
       positions[i * 3 + 2] = Math.sin(theta) * r
 
-      scales[i] = isMobile ? scale * 1.24 : scale
+      scales[i] = scale
       phases[i] = randTree() * Math.PI * 2
       speeds[i] = kind > 0.5 ? 2.2 + randTree() * 3.4 : 1.1 + randTree() * 1.8
       kinds[i] = kind
@@ -1087,24 +1101,91 @@ export function ParticleTree3D({
     astrolabeRing2.position.y = 0.35
     zodiacGroup.add(astrolabeRing1, astrolabeRing2)
 
-    // 12 个星座高清晰铭牌精灵（♈ 白羊座 ... ♓ 双鱼座）
-    const zodiacLabelMats: THREE.SpriteMaterial[] = []
-    const zodiacLabelTextures: THREE.CanvasTexture[] = []
-    zodiacDome.labelAnchors.forEach((anchor) => {
-      const tex = createZodiacLabelTexture(anchor.symbol, anchor.name, anchor.color)
-      zodiacLabelTextures.push(tex)
-      const lMat = new THREE.SpriteMaterial({
-        map: tex,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
+    // 12 个星座高清晰铭牌精灵（支持中英文实时切换）
+    const zodiacLabelGroup = new THREE.Group()
+    zodiacGroup.add(zodiacLabelGroup)
+    let zodiacLabelMats: THREE.SpriteMaterial[] = []
+    let zodiacLabelTextures: THREE.CanvasTexture[] = []
+
+    const rebuildZodiacLabels = (currentLang: Language) => {
+      while (zodiacLabelGroup.children.length > 0) {
+        zodiacLabelGroup.remove(zodiacLabelGroup.children[0])
+      }
+      zodiacLabelMats.forEach((m) => m.dispose())
+      zodiacLabelTextures.forEach((t) => t.dispose())
+      zodiacLabelMats = []
+      zodiacLabelTextures = []
+
+      zodiacDome.labelAnchors.forEach((anchor) => {
+        const displayLabel = currentLang === 'en' ? anchor.nameEn : anchor.name
+        const tex = createZodiacLabelTexture(anchor.symbol, displayLabel, anchor.color)
+        zodiacLabelTextures.push(tex)
+        const lMat = new THREE.SpriteMaterial({
+          map: tex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
+        const lSprite = new THREE.Sprite(lMat)
+        lSprite.position.copy(anchor.position)
+        lSprite.scale.set(2.35, 0.77, 1)
+        zodiacLabelGroup.add(lSprite)
+        zodiacLabelMats.push(lMat)
       })
-      const lSprite = new THREE.Sprite(lMat)
-      lSprite.position.copy(anchor.position)
-      lSprite.scale.set(2.35, 0.77, 1)
-      zodiacGroup.add(lSprite)
-      zodiacLabelMats.push(lMat)
-    })
+    }
+    rebuildZodiacLabelsRef.current = rebuildZodiacLabels
+    rebuildZodiacLabels(langRef.current)
+
+    // =========================================================
+    // 4c. 清晰可见的「用户已选 3D 专属挂件」实景精灵群（每答一题在对应层枝梢清晰挂出！）
+    // =========================================================
+    const chosenOrnamentsGroup = new THREE.Group()
+    treeGroup.add(chosenOrnamentsGroup)
+    const texLoader = new THREE.TextureLoader()
+    const ornamentTexCache = new Map<string, THREE.Texture>()
+    let chosenOrnamentMats: THREE.SpriteMaterial[] = []
+
+    const rebuildChosenOrnaments = (list: PlacedOrnament[]) => {
+      while (chosenOrnamentsGroup.children.length > 0) {
+        chosenOrnamentsGroup.remove(chosenOrnamentsGroup.children[0])
+      }
+      chosenOrnamentMats.forEach((m) => m.dispose())
+      chosenOrnamentMats = []
+
+      list.forEach((orn) => {
+        let tex = ornamentTexCache.get(orn.ornamentKind)
+        if (!tex) {
+          tex = texLoader.load(`./ornaments/${orn.ornamentKind}.png`)
+          tex.colorSpace = THREE.SRGBColorSpace
+          tex.minFilter = THREE.LinearFilter
+          tex.magFilter = THREE.LinearFilter
+          ornamentTexCache.set(orn.ornamentKind, tex)
+        }
+
+        // 每层在树周身 120° 错落挂 2 枚清晰立体 3D 挂件（正面与侧面都能一眼看清）
+        const copies = 2
+        for (let c = 0; c < copies; c++) {
+          const normY = Math.min(0.86, 0.13 + (orn.layerNumber - 1) * 0.135 + c * 0.035)
+          const y = TREE_BOTTOM_Y + normY * TREE_HEIGHT
+          const r = treeRadiusAtHeight(normY) + 0.34
+          const theta = (orn.layerNumber - 1) * 1.15 + c * Math.PI + 0.35
+
+          const mat = new THREE.SpriteMaterial({
+            map: tex,
+            transparent: true,
+            opacity: 0.98,
+            depthWrite: false,
+            blending: THREE.NormalBlending,
+          })
+          const sp = new THREE.Sprite(mat)
+          sp.position.set(Math.cos(theta) * r, y, Math.sin(theta) * r)
+          const sz = orn.layerNumber >= 5 ? 0.68 : 0.78
+          sp.scale.set(sz, sz, 1)
+          chosenOrnamentsGroup.add(sp)
+          chosenOrnamentMats.push(mat)
+        }
+      })
+    }
 
     // =========================================================
     // 5. 多人共创：环绕圣诞树的「专属 3D 挂件水晶球挂牌」（含真实 3D 图标 + 好友昵称）
@@ -1317,8 +1398,12 @@ export function ParticleTree3D({
     }
 
     updatePaletteRef.current = applyPalette
-    rebuildBaublesRef.current = (list) => updateBaubleColors(paletteRef.current, list)
+    rebuildBaublesRef.current = (list) => {
+      updateBaubleColors(paletteRef.current, list)
+      rebuildChosenOrnaments(list)
+    }
     applyPalette(paletteRef.current)
+    rebuildChosenOrnaments(ornamentsRef.current)
 
     // =========================================================
     // 8. 梦幻漂浮光斑精灵（替代生硬“喷水烟花”）+ 霓虹流光脉冲波
@@ -1600,6 +1685,15 @@ export function ParticleTree3D({
 
       // 金属彩球与流光丝带随答题解锁、开关和星云状态优雅渐显/隐退
       const treeVis = Math.max(0, 1 - explodeCurrent * 1.65)
+
+      // 清晰 3D 已选挂件在星云展开时优雅隐藏，树形下清晰呈现
+      chosenOrnamentsGroup.visible = treeVis > 0.25
+      if (chosenOrnamentsGroup.visible) {
+        const ornOpacity = Math.min(0.98, treeVis)
+        for (let i = 0; i < chosenOrnamentMats.length; i++) {
+          chosenOrnamentMats[i].opacity = ornOpacity
+        }
+      }
       const unlocked = ornamentsRef.current.length
       const baubleRatio = fullViewRef.current ? 1 : Math.min(1, Math.max(0.25, unlocked / 6))
       baubleMesh.visible = showBaublesRef.current && treeVis > 0.04
@@ -1758,6 +1852,8 @@ export function ParticleTree3D({
       zodiacStarMats.forEach((m) => m.dispose())
       zodiacLabelMats.forEach((m) => m.dispose())
       zodiacLabelTextures.forEach((t) => t.dispose())
+      chosenOrnamentMats.forEach((m) => m.dispose())
+      ornamentTexCache.forEach((t) => t.dispose())
       sharedHitGeo.dispose()
       invisibleHitMat.dispose()
       controls.dispose()

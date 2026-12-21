@@ -19,6 +19,8 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { formatRelativeTimeLocalized, getUiCopy } from '../i18n/translations'
+import type { Language } from '../i18n/translations'
 import type {
   ClimbResult,
   EasterEgg,
@@ -33,7 +35,6 @@ import { audioManager } from '../utils/audioManager'
 import {
   deleteSharedWish,
   fetchSharedWishes,
-  formatRelativeTime,
   getAdminSecretFromUrl,
   getLikedWishIds,
   likeSharedWish,
@@ -46,6 +47,7 @@ import { ParticleTree3D } from './ParticleTree3D'
 import { SantaSleighSVG } from './SantaSleighSVG'
 
 interface SummitAndFinaleStageProps {
+  lang: Language
   hostName: string
   guestName: string
   hostWish: string
@@ -61,32 +63,15 @@ interface SummitAndFinaleStageProps {
   onPhaseChange?: (phase: 'summit' | 'santa-flying' | 'finale') => void
 }
 
-const SCARF_OPTIONS = [
-  { label: '圣诞红', color: '#ef4444' },
-  { label: '极光蓝', color: '#38bdf8' },
-  { label: '松林绿', color: '#10b981' },
-  { label: '香芋紫', color: '#a855f7' },
-  { label: '暖阳金', color: '#f59e0b' },
-]
+const SCARF_COLORS = ['#ef4444', '#38bdf8', '#10b981', '#a855f7', '#f59e0b']
 
-const ACCESSORY_OPTIONS: Array<{ label: string; badgeText: string; value: GingerbreadAccessory }> = [
-  { label: '圣诞帽', badgeText: '红绒圣诞帽', value: 'santa-hat' },
-  { label: '热可可', badgeText: '棉花糖可可', value: 'cocoa' },
-  { label: '小铃铛', badgeText: '金色小铃铛', value: 'bell' },
-  { label: '简洁款', badgeText: '暖绒蝴蝶结', value: 'none' },
-]
+const ACCESSORY_VALUES: GingerbreadAccessory[] = ['santa-hat', 'cocoa', 'bell', 'none']
 
-const PALETTE_OPTIONS: Array<{ value: TreePalette; label: string; dot: string }> = [
-  { value: 'aurora-rose', label: '赛博霓虹', dot: '#ff2a85' },
-  { value: 'frost-silver', label: '极光冰蓝', dot: '#22d3ee' },
-  { value: 'caramel-gold', label: '黑金流光', dot: '#fbbf24' },
-  { value: 'forest-emerald', label: '幻彩圣诞', dot: '#10b981' },
-]
-
-const QUICK_WISHES = [
-  '希望新的一年平安健康，常和重要的人见面！',
-  '希望明年暴富暴美，烦恼通通清零！',
-  '想去更多没去过的地方，自在又勇敢！',
+const PALETTE_ITEMS: Array<{ value: TreePalette; dot: string }> = [
+  { value: 'aurora-rose', dot: '#ff2a85' },
+  { value: 'frost-silver', dot: '#22d3ee' },
+  { value: 'caramel-gold', dot: '#fbbf24' },
+  { value: 'forest-emerald', dot: '#10b981' },
 ]
 
 type MotionEventWithPermission = typeof DeviceMotionEvent & {
@@ -94,6 +79,7 @@ type MotionEventWithPermission = typeof DeviceMotionEvent & {
 }
 
 export function SummitAndFinaleStage({
+  lang,
   hostName,
   guestName,
   hostWish,
@@ -108,6 +94,7 @@ export function SummitAndFinaleStage({
   onReplay,
   onPhaseChange,
 }: SummitAndFinaleStageProps) {
+  const ui = getUiCopy(lang)
   const [phase, setPhase] = useState<'summit' | 'santa-flying' | 'finale'>(
     isSharedView ? 'finale' : 'summit',
   )
@@ -123,9 +110,7 @@ export function SummitAndFinaleStage({
   const [snowIntensity, setSnowIntensity] = useState<SnowIntensity>('gentle')
   const [celebrateSignal, setCelebrateSignal] = useState(0)
   const [atmosphereOpen, setAtmosphereOpen] = useState(false)
-  const [hintBanner, setHintBanner] = useState<string | null>(
-    '指尖滑过树身唤醒流光 · 点击激起霓虹光浪 · 点树周星星看好友愿望',
-  )
+  const [hintBanner, setHintBanner] = useState<string | null>(() => getUiCopy(lang).finale.defaultHint)
 
   // 多人共创共享愿望星状态
   const [sharedWishes, setSharedWishes] = useState<SharedWish[]>([])
@@ -201,13 +186,13 @@ export function SummitAndFinaleStage({
     audioManager.playCelebrationChime()
     setCelebrateSignal((c) => c + 1)
     setSnowIntensity('blizzard')
-    setHintBanner('✨ 极光流光浪潮与浪漫飞雪已点亮！')
+    setHintBanner(getUiCopy(lang).finale.celebrationHint)
     window.setTimeout(() => {
       setSnowIntensity('gentle')
     }, 6500)
-  }, [])
+  }, [lang])
 
-  // 检测手机摇一摇彩蛋（安卓直接监听，iOS 13+ 提供一键授权按钮）
+  // 检测手机摇一摇彩蛋
   useEffect(() => {
     if (phase !== 'finale' || typeof window === 'undefined') return
     const DM = window.DeviceMotionEvent as MotionEventWithPermission | undefined
@@ -240,10 +225,10 @@ export function SummitAndFinaleStage({
       if (res === 'granted') {
         setShakeEnabled(true)
         setNeedsIosMotionPerm(false)
-        setHintBanner('✨ 摇一摇彩蛋已开启，摇晃手机召唤暴雪与烟花！')
+        setHintBanner(ui.finale.shakeEnabledHint)
       }
     } catch {
-      // 用户取消授权，静默忽略
+      // ignore
     }
   }
 
@@ -255,7 +240,6 @@ export function SummitAndFinaleStage({
     onBurstParticle()
     setPhase('santa-flying')
 
-    // 若勾选公开，异步把愿望化作一颗星星挂到共享圣诞树上
     if (shareToPublicTree) {
       const topOrn = result.ornaments[result.ornaments.length - 1] ?? result.ornaments[0]
       const { wish: saved } = await submitSharedWish({
@@ -263,7 +247,7 @@ export function SummitAndFinaleStage({
         wish: trimmed,
         palette: result.palette,
         ornamentKind: topOrn?.ornamentKind ?? 'peace-star',
-        ornamentName: topOrn?.ornamentName ?? '圣诞愿望星',
+        ornamentName: topOrn?.ornamentName ?? (lang === 'en' ? 'Wish Star' : '圣诞愿望星'),
         color: topOrn?.color ?? '#fde68a',
       })
       setSharedWishes((prev) => [saved, ...prev.filter((w) => w.id !== saved.id)].slice(0, 48))
@@ -277,11 +261,7 @@ export function SummitAndFinaleStage({
     setSelectedWish(null)
     setAtmosphereOpen(false)
     audioManager.playNebulaSweep(next)
-    setHintBanner(
-      next
-        ? '♈ 粒子已化作 360° 十二星座星穹，拖动旋转寻找你的星座'
-        : '🎄 十二星座星光已重新聚拢为你的圣诞树',
-    )
+    setHintBanner(next ? ui.finale.zodiacOnHint : ui.finale.zodiacOffHint)
   }
 
   const handleSelectWish = useCallback((wish: SharedWish) => {
@@ -331,7 +311,7 @@ export function SummitAndFinaleStage({
     if (ok) {
       setSharedWishes((prev) => prev.filter((item) => item.id !== wish.id))
       setSelectedWish(null)
-      setHintBanner('已从共享星空隐藏该愿望')
+      setHintBanner(ui.finale.deletedHint)
     }
   }
 
@@ -356,7 +336,7 @@ export function SummitAndFinaleStage({
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2200)
     } catch {
-      window.prompt('复制下面链接发给朋友：', url)
+      window.prompt(ui.poster.copyPrompt, url)
     }
   }
 
@@ -370,7 +350,10 @@ export function SummitAndFinaleStage({
         backgroundColor: '#070d1f',
       })
       const link = document.createElement('a')
-      link.download = `圣诞星光之约-${guestName}与${hostName}.png`
+      link.download =
+        lang === 'en'
+          ? `Christmas-Tree-${guestName}-${hostName}.png`
+          : `圣诞星光之约-${guestName}与${hostName}.png`
       link.href = dataUrl
       link.click()
     } finally {
@@ -387,7 +370,7 @@ export function SummitAndFinaleStage({
     <div className="relative z-10 min-h-[100dvh] w-full">
       <AnimatePresence mode="wait">
         {/* ============================================================ */}
-        {/* 第一幕：Option C · 暖冬丝绒绘本（Stitch 设计系统精准落地） */}
+        {/* 第一幕：Option C · 暖冬丝绒绘本（实景烛光雪地 + 双语支持） */}
         {/* ============================================================ */}
         {phase === 'summit' && (
           <motion.div
@@ -396,22 +379,22 @@ export function SummitAndFinaleStage({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.5 }}
-            className="velvet-aurora-backdrop mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col justify-center gap-4 px-5 pt-14 pb-8 sm:max-w-[500px] sm:pt-10"
+            className="velvet-aurora-backdrop mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col justify-center gap-4 px-5 pt-16 pb-8 sm:max-w-[500px] sm:pt-12"
           >
-            {/* 1. 诗意绘本 Hero 标题区（直接悬浮于暖冬丝绒星夜之上，告别笨重单一大盒子） */}
+            {/* 1. 诗意绘本 Hero 标题区 */}
             <section className="flex flex-col items-center gap-1.5 text-center">
               <p className="font-editorial text-[11px] font-semibold text-[#ffe5a4] uppercase">
-                REACHED THE TREE TOP · 2026
+                {ui.summit.eyebrow}
               </p>
               <h2 className="font-display text-3xl font-bold text-[#e0e2ef] sm:text-[34px]">
-                你终于爬到树顶啦！
+                {ui.summit.title}
               </h2>
               <p className="max-w-xs text-[13px] leading-relaxed text-[#cfc5b3] sm:max-w-sm">
-                {hostName} 早就化作圣诞姜饼人在树顶星冠旁等你。挑一个喜欢的配饰与专属星光，把你的心愿挂上漫天星空吧。
+                {ui.summit.subtitle(hostName)}
               </p>
             </section>
 
-            {/* 2. 暖冬绯红丝绒 · 双 3D 姜饼人故事画框（Border Beam + Spotlight） */}
+            {/* 2. 暖冬绯红丝绒 · 实景烛光雪地双 3D 姜饼人故事画框 */}
             <LuxuryGlassCard
               variant="velvet"
               borderBeam
@@ -420,27 +403,25 @@ export function SummitAndFinaleStage({
               innerClassName="flex flex-col gap-3 p-3.5 sm:p-4"
             >
               <div className="flex items-center justify-between px-1">
-                <span className="text-sm font-semibold tracking-wide text-[#ffe5a4]">树顶之约</span>
+                <span className="text-sm font-semibold tracking-wide text-[#ffe5a4]">
+                  {ui.summit.stageTitle}
+                </span>
                 <span className="text-xs font-medium text-[#ffe0e2]">
                   {hostName} &amp; {guestName}
                 </span>
               </div>
 
-              {/* 暖冬烛光雪地实景绘本画框 + 两个实时换装的 3D Pixar 姜饼人站在雪堆上 */}
               <div className="relative overflow-hidden rounded-[18px] border border-[#e8c872]/35 bg-[#121528] shadow-[inset_0_0_24px_rgba(0,0,0,0.55)]">
-                {/* 实景暖冬木灯笼烛光雪地背景 */}
                 <img
                   src="./gingerbread/storybook-stage.jpg"
-                  alt="暖冬烛光雪地圣诞绘本舞台"
+                  alt={ui.summit.stageTitle}
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center brightness-95"
                 />
-                {/* 柔化顶部与底部暗角，让双姜饼人和底部徽章融合得天衣无缝 */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#121528]/35 via-transparent to-[#121528]/92"
                 />
 
-                {/* 双 3D 姜饼人稳稳立于雪堆中央 */}
                 <div className="relative z-10 flex items-end justify-center gap-3 px-6 pt-6 pb-11 sm:gap-6">
                   <div className="relative flex flex-col items-center">
                     <div
@@ -464,11 +445,10 @@ export function SummitAndFinaleStage({
                   </div>
                 </div>
 
-                {/* 底部双角色精致徽章条 */}
                 <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-around gap-2 bg-gradient-to-t from-[#121528] via-[#121528]/88 to-transparent px-2.5 pt-5 pb-2.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c872]/40 bg-[#121528]/90 px-3 py-1 text-[11px] font-medium text-[#e0e2ef] shadow-md backdrop-blur-md">
                     <span className="h-2 w-2 rounded-full bg-[#e8c872] shadow-[0_0_8px_#e8c872]" />
-                    {hostName} · 金色小铃铛
+                    {ui.summit.hostBellBadge(hostName)}
                   </span>
                   <span
                     className="inline-flex items-center gap-1.5 rounded-full border bg-[#121528]/90 px-3 py-1 text-[11px] font-medium text-[#e0e2ef] shadow-md backdrop-blur-md transition-colors duration-300"
@@ -478,14 +458,13 @@ export function SummitAndFinaleStage({
                       className="h-2 w-2 rounded-full"
                       style={{ backgroundColor: scarfColor, boxShadow: `0 0 8px ${scarfColor}` }}
                     />
-                    {guestName} ·{' '}
-                    {ACCESSORY_OPTIONS.find((a) => a.value === accessory)?.badgeText ?? '红绒圣诞帽'}
+                    {guestName} · {ui.summit.accessories[accessory].badgeText}
                   </span>
                 </div>
               </div>
             </LuxuryGlassCard>
 
-            {/* 3. 宝石触感控件 & 丝绒许愿卡片（Border Beam + Spotlight） */}
+            {/* 3. 宝石触感控件 & 丝绒许愿卡片 */}
             <LuxuryGlassCard
               variant="indigo"
               borderBeam
@@ -493,61 +472,69 @@ export function SummitAndFinaleStage({
               roundedClass="rounded-[24px]"
               innerClassName="flex flex-col gap-3.5 p-4 sm:p-5 text-left"
             >
-              {/* 宝石星光色 */}
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-[#e0e2ef]">专属星光色</span>
-                <div className="flex items-center gap-3" role="radiogroup" aria-label="专属星光色">
-                  {SCARF_OPTIONS.map((item) => {
-                    const active = scarfColor === item.color
+                <span className="text-xs font-semibold text-[#e0e2ef]">{ui.summit.colorLabel}</span>
+                <div
+                  className="flex items-center gap-3"
+                  role="radiogroup"
+                  aria-label={ui.summit.colorLabel}
+                >
+                  {SCARF_COLORS.map((color) => {
+                    const active = scarfColor === color
+                    const colorLabel = ui.summit.scarfNames[color] ?? color
                     return (
                       <button
-                        key={item.color}
+                        key={color}
                         type="button"
-                        title={item.label}
-                        aria-label={item.label}
+                        title={colorLabel}
+                        aria-label={colorLabel}
                         aria-pressed={active}
-                        onClick={() => setScarfColor(item.color)}
+                        onClick={() => setScarfColor(color)}
                         className={`h-6 w-6 rounded-full transition-transform duration-150 cursor-pointer ${
                           active
                             ? 'scale-110 ring-2 ring-[#e8c872] ring-offset-2 ring-offset-[#121528]'
                             : 'ring-2 ring-transparent ring-offset-2 ring-offset-[#121528] opacity-85 hover:opacity-100'
                         }`}
-                        style={{ backgroundColor: item.color }}
+                        style={{ backgroundColor: color }}
                       />
                     )
                   })}
                 </div>
               </div>
 
-              {/* 4 列丝绒姜饼人造型胶囊 */}
               <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-[#e0e2ef]">姜饼人造型</span>
-                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="姜饼人造型">
-                  {ACCESSORY_OPTIONS.map((item) => {
-                    const active = accessory === item.value
+                <span className="text-xs font-semibold text-[#e0e2ef]">
+                  {ui.summit.accessoryLabel}
+                </span>
+                <div
+                  className="grid grid-cols-4 gap-2"
+                  role="radiogroup"
+                  aria-label={ui.summit.accessoryLabel}
+                >
+                  {ACCESSORY_VALUES.map((val) => {
+                    const active = accessory === val
                     return (
                       <button
-                        key={item.value}
+                        key={val}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setAccessory(item.value)}
+                        onClick={() => setAccessory(val)}
                         className={`rounded-full px-2 py-2 text-center text-xs font-semibold transition-colors duration-150 cursor-pointer ${
                           active
                             ? 'bg-[#e8c872] text-[#3d2f00] shadow-[0_4px_16px_rgba(232,200,114,0.35)]'
                             : 'border border-[#e8c872]/25 bg-[#2b101d]/75 text-[#e0e2ef] hover:border-[#e8c872]/50 hover:bg-[#381526]/85'
                         }`}
                       >
-                        {item.label}
+                        {ui.summit.accessories[val].label}
                       </button>
                     )
                   })}
                 </div>
               </div>
 
-              {/* 许愿输入区 + 丝绒快捷心愿胶囊 */}
               <div className="flex flex-col gap-2">
                 <label htmlFor="guest-wish" className="text-xs font-semibold text-[#e0e2ef]">
-                  写下你的圣诞愿望，星光雪橇将带它点亮整棵树：
+                  {ui.summit.wishLabel}
                 </label>
                 <textarea
                   id="guest-wish"
@@ -555,24 +542,23 @@ export function SummitAndFinaleStage({
                   maxLength={80}
                   value={guestWish}
                   onChange={(e) => setGuestWish(e.target.value)}
-                  placeholder="写下你的新年/圣诞愿望（80 字以内）..."
+                  placeholder={ui.summit.wishPlaceholder}
                   className="w-full resize-none rounded-[14px] border border-[#e8c872]/30 bg-[#121528]/90 px-3.5 py-2.5 text-sm text-[#e0e2ef] placeholder-[#cfc5b3]/65 outline-none transition focus:border-[#e8c872] focus:ring-1 focus:ring-[#e8c872]"
                 />
                 <div className="flex flex-wrap gap-1.5">
-                  {QUICK_WISHES.map((w) => (
+                  {ui.summit.quickWishes.map((w) => (
                     <button
                       key={w}
                       type="button"
                       onClick={() => setGuestWish(w)}
                       className="rounded-full border border-[#e8c872]/25 bg-[#2b101d]/65 px-3 py-1 text-[11px] text-[#cfc5b3] transition-colors duration-150 hover:border-[#e8c872]/55 hover:text-[#ffe5a4] cursor-pointer"
                     >
-                      + {w.slice(0, 11)}…
+                      + {w.slice(0, lang === 'en' ? 24 : 11)}…
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* 共享星空勾选 */}
               <label className="flex cursor-pointer items-start gap-2 select-none">
                 <input
                   type="checkbox"
@@ -581,14 +567,11 @@ export function SummitAndFinaleStage({
                   className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#f43f5e]"
                 />
                 <span className="text-xs leading-relaxed text-[#cfc5b3]">
-                  把我的愿望化作一颗星星，挂到大家的共享圣诞树上
-                  <span className="block text-[10px] text-[#cfc5b3]/65">
-                    取消勾选则仅自己可见，不会公开展示
-                  </span>
+                  {ui.summit.shareLabel}
+                  <span className="block text-[10px] text-[#cfc5b3]/65">{ui.summit.shareSub}</span>
                 </span>
               </label>
 
-              {/* 香槟金奢华主按钮 */}
               <motion.button
                 whileHover={{ scale: 1.015 }}
                 whileTap={{ scale: 0.985 }}
@@ -597,14 +580,14 @@ export function SummitAndFinaleStage({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-[16px] bg-[#e8c872] px-6 py-3.5 text-sm font-bold text-[#3d2f00] shadow-[0_10px_30px_rgba(232,200,114,0.32),inset_0_1px_0_rgba(255,255,255,0.55)] transition hover:bg-[#ffe5a4] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
               >
                 <Stars className="h-4.5 w-4.5" />
-                挂上心愿，召唤星光雪橇
+                {ui.summit.summonBtn}
               </motion.button>
             </LuxuryGlassCard>
           </motion.div>
         )}
 
         {/* ============================================================ */}
-        {/* 第二幕：香槟金星光驯鹿雪橇优雅划过夜空 */}
+        {/* 第二幕：3D Pixar 圣诞老人与双驯鹿雕花雪橇飞掠夜空 */}
         {/* ============================================================ */}
         {phase === 'santa-flying' && (
           <motion.div
@@ -614,7 +597,6 @@ export function SummitAndFinaleStage({
             exit={{ opacity: 0 }}
             className="relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-hidden px-4 py-12 text-center"
           >
-            {/* 优雅金色星光驯鹿雪橇弧线飞掠 */}
             <motion.div
               initial={{ x: '-72vw', y: 42, scale: 0.88, opacity: 0 }}
               animate={{
@@ -635,21 +617,29 @@ export function SummitAndFinaleStage({
               transition={{ delay: 0.35, duration: 0.6 }}
               className="w-full max-w-md"
             >
-              <LuxuryGlassCard borderBeam spotlight roundedClass="rounded-[28px]" innerClassName="space-y-3 p-6">
-                <p className="font-editorial text-[11px] font-semibold text-amber-300/90 uppercase">
-                  Starlight Wishes Collected ✦
+              <LuxuryGlassCard
+                variant="velvet"
+                borderBeam
+                spotlight
+                roundedClass="rounded-[28px]"
+                innerClassName="space-y-3 p-6"
+              >
+                <p className="font-editorial text-[11px] font-semibold text-[#ffe5a4] uppercase">
+                  {ui.sleigh.eyebrow}
                 </p>
-                <div className="rounded-2xl border border-amber-200/15 bg-slate-950/65 p-3.5 text-left text-xs leading-relaxed text-amber-100">
-                  <span className="font-semibold text-amber-300">{hostName} 的愿望：</span>
+                <div className="rounded-2xl border border-[#e8c872]/20 bg-[#121528]/75 p-3.5 text-left text-xs leading-relaxed text-[#ffe5a4]">
+                  <span className="font-semibold text-[#e8c872]">
+                    {ui.sleigh.hostWishPrefix(hostName)}
+                  </span>
                   {hostWish}
                 </div>
-                <div className="rounded-2xl border border-sky-200/15 bg-slate-950/65 p-3.5 text-left text-xs leading-relaxed text-sky-100">
-                  <span className="font-semibold text-sky-300">{guestName} 的愿望：</span>
+                <div className="rounded-2xl border border-sky-200/15 bg-[#121528]/75 p-3.5 text-left text-xs leading-relaxed text-sky-100">
+                  <span className="font-semibold text-sky-300">
+                    {ui.sleigh.guestWishPrefix(guestName)}
+                  </span>
                   {guestWish}
                 </div>
-                <p className="pt-1 text-xs text-slate-300/90">
-                  星光雪橇已载着心愿飞向树顶星冠，正在为你点亮整片夜空…
-                </p>
+                <p className="pt-1 text-xs text-[#cfc5b3]">{ui.sleigh.flyingNote}</p>
               </LuxuryGlassCard>
             </motion.div>
           </motion.div>
@@ -666,7 +656,6 @@ export function SummitAndFinaleStage({
             transition={{ duration: 0.7 }}
             className="fixed inset-0 z-10 h-[100dvh] w-full overflow-hidden"
           >
-            {/* 全屏 3D 交互圣诞树 */}
             <ParticleTree3D
               palette={activePalette}
               ornaments={result.ornaments}
@@ -683,6 +672,7 @@ export function SummitAndFinaleStage({
               showSharedWishes={showSharedWishes}
               wishDisplayStyle={wishDisplayStyle}
               showBaubles={showBaubles}
+              lang={lang}
               selectedWishId={selectedWish?.id ?? null}
               onSelectWish={handleSelectWish}
               onTouchNote={handleTouchNote}
@@ -692,27 +682,26 @@ export function SummitAndFinaleStage({
               className="h-full w-full"
             />
 
-            {/* 顶部极简呼吸感悬浮信息条（避让右上角固定音乐按钮） */}
-            <div className="pointer-events-none fixed top-4 left-4 right-20 z-20 flex flex-col items-start gap-2 sm:right-40">
-              <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-full border border-amber-200/20 bg-slate-950/55 px-3.5 py-1.5 shadow-lg backdrop-blur-xl">
-                <span className="font-display text-sm font-semibold tracking-wide text-amber-50 sm:text-base">
-                  {guestName} 的星光圣诞树
+            {/* 顶部极简呼吸感悬浮信息条（避让右上角语言+音乐按钮） */}
+            <div className="pointer-events-none fixed top-4 left-4 right-36 z-20 flex flex-col items-start gap-2 sm:right-52">
+              <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-full border border-[#e8c872]/25 bg-[#121528]/65 px-3.5 py-1.5 shadow-lg backdrop-blur-xl">
+                <span className="font-display text-sm font-semibold tracking-wide text-[#e0e2ef] sm:text-base">
+                  {ui.finale.treeTitle(guestName)}
                 </span>
-                <span className="hidden h-3 w-px bg-amber-200/25 sm:inline-block" />
-                <span className="hidden text-[11px] text-amber-200/85 sm:inline">
+                <span className="hidden h-3 w-px bg-[#e8c872]/30 sm:inline-block" />
+                <span className="hidden text-[11px] text-[#ffe5a4]/90 sm:inline">
                   {result.personalityTitle}
                 </span>
               </div>
 
-              {/* 共享愿望星数量胶囊：点击可随机聚焦一颗好友愿望星 */}
               {sharedWishes.length > 0 && !exploded && (
                 <button
                   type="button"
                   onClick={handleRandomSpotlightWish}
-                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-slate-950/60 px-3 py-1 text-[11px] text-amber-100/95 shadow-md backdrop-blur-md transition hover:border-amber-300/60 hover:bg-slate-900/80 cursor-pointer"
+                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#e8c872]/35 bg-[#121528]/65 px-3 py-1 text-[11px] text-[#ffe5a4] shadow-md backdrop-blur-md transition hover:border-[#e8c872]/65 hover:bg-[#1a1f3a]/85 cursor-pointer"
                 >
-                  <Sparkles className="h-3 w-3 text-amber-300" />
-                  <span>树周悬浮着 {sharedWishes.length} 颗共享愿望星 · 点我偷看一颗</span>
+                  <Sparkles className="h-3 w-3 text-[#e8c872]" />
+                  <span>{ui.finale.sharedCountPill(sharedWishes.length)}</span>
                 </button>
               )}
             </div>
@@ -724,9 +713,9 @@ export function SummitAndFinaleStage({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 8 }}
-                  className="pointer-events-none fixed inset-x-4 bottom-24 z-20 flex justify-center sm:bottom-24"
+                  className="pointer-events-none fixed inset-x-4 bottom-24 z-20 flex justify-center"
                 >
-                  <div className="rounded-full border border-white/10 bg-slate-950/65 px-4 py-1.5 text-center text-[11px] text-slate-200/95 shadow-xl backdrop-blur-md">
+                  <div className="rounded-full border border-white/10 bg-[#121528]/72 px-4 py-1.5 text-center text-[11px] text-[#e0e2ef]/95 shadow-xl backdrop-blur-md">
                     {hintBanner}
                   </div>
                 </motion.div>
@@ -741,7 +730,7 @@ export function SummitAndFinaleStage({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 14, scale: 0.96 }}
                   transition={{ duration: 0.25 }}
-                  className="fixed inset-x-4 bottom-24 z-30 mx-auto max-w-sm rounded-3xl border border-amber-200/30 bg-slate-950/82 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.75)] backdrop-blur-xl"
+                  className="fixed inset-x-4 bottom-24 z-30 mx-auto max-w-sm rounded-3xl border border-[#e8c872]/35 bg-[#121528]/88 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.75)] backdrop-blur-xl"
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-slate-900/80">
@@ -750,12 +739,12 @@ export function SummitAndFinaleStage({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 truncate">
-                          <span className="truncate text-sm font-semibold text-amber-50">
+                          <span className="truncate text-sm font-semibold text-[#e0e2ef]">
                             {selectedWish.guestName}
                           </span>
                           {selectedWish.isOwn && (
-                            <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] text-amber-200">
-                              我的星
+                            <span className="rounded-full bg-[#e8c872]/20 px-1.5 py-0.5 text-[10px] text-[#ffe5a4]">
+                              {ui.finale.myStarBadge}
                             </span>
                           )}
                         </div>
@@ -767,10 +756,11 @@ export function SummitAndFinaleStage({
                           <X className="h-4 w-4" />
                         </button>
                       </div>
-                      <p className="text-[11px] text-slate-400">
-                        {selectedWish.ornamentName} · {formatRelativeTime(selectedWish.createdAt)}
+                      <p className="text-[11px] text-[#cfc5b3]/80">
+                        {selectedWish.ornamentName} ·{' '}
+                        {formatRelativeTimeLocalized(selectedWish.createdAt, lang)}
                       </p>
-                      <p className="mt-2 text-xs leading-relaxed text-amber-50/95">
+                      <p className="mt-2 text-xs leading-relaxed text-[#e0e2ef]">
                         “{selectedWish.wish}”
                       </p>
                     </div>
@@ -782,17 +772,17 @@ export function SummitAndFinaleStage({
                       onClick={() => handleLikeWish(selectedWish)}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
                         likedIds.has(selectedWish.id)
-                          ? 'bg-amber-400/25 text-amber-200'
-                          : 'bg-amber-400 text-slate-950 hover:brightness-105'
+                          ? 'bg-[#e8c872]/25 text-[#ffe5a4]'
+                          : 'bg-[#e8c872] text-[#3d2f00] hover:bg-[#ffe5a4]'
                       }`}
                     >
                       <Heart
                         className={`h-3.5 w-3.5 ${
-                          likedIds.has(selectedWish.id) ? 'fill-amber-300 text-amber-300' : ''
+                          likedIds.has(selectedWish.id) ? 'fill-[#ffe5a4] text-[#ffe5a4]' : ''
                         }`}
                       />
                       <span>
-                        {likedIds.has(selectedWish.id) ? '已送星光' : '送他星光'} ·{' '}
+                        {likedIds.has(selectedWish.id) ? ui.finale.likedBtn : ui.finale.likeBtn} ·{' '}
                         {selectedWish.likes}
                       </span>
                     </button>
@@ -805,15 +795,15 @@ export function SummitAndFinaleStage({
                           className="inline-flex items-center gap-1 rounded-full border border-rose-400/35 bg-rose-500/15 px-2.5 py-1.5 text-[11px] text-rose-200 hover:bg-rose-500/25 cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
-                          隐藏
+                          {ui.finale.hideAdminBtn}
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={handleRandomSpotlightWish}
-                        className="rounded-full border border-white/15 bg-slate-900/75 px-3 py-1.5 text-[11px] text-slate-200 transition hover:bg-slate-800 cursor-pointer"
+                        className="rounded-full border border-[#e8c872]/25 bg-[#2b101d]/75 px-3 py-1.5 text-[11px] text-[#e0e2ef] transition hover:bg-[#381526] cursor-pointer"
                       >
-                        换一颗看看
+                        {ui.finale.nextStarBtn}
                       </button>
                     </div>
                   </div>
@@ -829,11 +819,11 @@ export function SummitAndFinaleStage({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 14, scale: 0.96 }}
                   transition={{ duration: 0.22 }}
-                  className="fixed inset-x-4 bottom-24 z-30 mx-auto max-w-md space-y-3.5 rounded-3xl border border-amber-200/25 bg-slate-950/85 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+                  className="fixed inset-x-4 bottom-24 z-30 mx-auto max-w-md space-y-3.5 rounded-3xl border border-[#e8c872]/30 bg-[#121528]/90 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.8)] backdrop-blur-xl"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold tracking-wider text-amber-200">
-                      ✦ 雪夜氛围控制台
+                    <span className="text-xs font-semibold tracking-wider text-[#ffe5a4]">
+                      {ui.finale.atmosphereTitle}
                     </span>
                     <button
                       type="button"
@@ -846,24 +836,24 @@ export function SummitAndFinaleStage({
 
                   {/* 4 套主题配色 */}
                   <div className="space-y-1.5">
-                    <span className="text-[11px] text-slate-400">树身星光配色</span>
+                    <span className="text-[11px] text-[#cfc5b3]">{ui.finale.paletteLabel}</span>
                     <div className="grid grid-cols-4 gap-2">
-                      {PALETTE_OPTIONS.map((p) => (
+                      {PALETTE_ITEMS.map((p) => (
                         <button
                           key={p.value}
                           type="button"
                           onClick={() => setActivePalette(p.value)}
                           className={`flex flex-col items-center gap-1 rounded-xl border py-2 text-[11px] transition cursor-pointer ${
                             activePalette === p.value
-                              ? 'border-amber-300/70 bg-amber-400/15 text-amber-100'
-                              : 'border-white/10 bg-slate-900/60 text-slate-300 hover:bg-slate-800'
+                              ? 'border-[#e8c872] bg-[#e8c872]/18 text-[#ffe5a4]'
+                              : 'border-white/10 bg-[#2b101d]/55 text-slate-300 hover:bg-[#2b101d]/85'
                           }`}
                         >
                           <span
                             className="h-3.5 w-3.5 rounded-full shadow-inner"
                             style={{ backgroundColor: p.dot }}
                           />
-                          <span>{p.label}</span>
+                          <span>{ui.finale.palettes[p.value]}</span>
                         </button>
                       ))}
                     </div>
@@ -872,35 +862,37 @@ export function SummitAndFinaleStage({
                   {/* 树顶星冠造型 + 雪景强度 */}
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="space-y-1.5">
-                      <span className="text-[11px] text-slate-400">树顶星冠</span>
+                      <span className="text-[11px] text-[#cfc5b3]">
+                        {ui.finale.starCrownLabel}
+                      </span>
                       <div className="flex rounded-xl border border-white/10 bg-slate-900/70 p-1">
                         <button
                           type="button"
                           onClick={() => setStarStyle('classic-5pt')}
                           className={`flex-1 rounded-lg py-1.5 text-[11px] transition cursor-pointer ${
                             starStyle === 'classic-5pt'
-                              ? 'bg-amber-400 font-semibold text-slate-950'
+                              ? 'bg-[#e8c872] font-semibold text-[#3d2f00]'
                               : 'text-slate-300'
                           }`}
                         >
-                          ★ 五角星
+                          {ui.finale.star5pt}
                         </button>
                         <button
                           type="button"
                           onClick={() => setStarStyle('bethlehem-8pt')}
                           className={`flex-1 rounded-lg py-1.5 text-[11px] transition cursor-pointer ${
                             starStyle === 'bethlehem-8pt'
-                              ? 'bg-amber-400 font-semibold text-slate-950'
+                              ? 'bg-[#e8c872] font-semibold text-[#3d2f00]'
                               : 'text-slate-300'
                           }`}
                         >
-                          ✦ 八芒星
+                          {ui.finale.star8pt}
                         </button>
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="text-[11px] text-slate-400">雪夜风雪</span>
+                      <span className="text-[11px] text-[#cfc5b3]">{ui.finale.snowLabel}</span>
                       <div className="flex rounded-xl border border-white/10 bg-slate-900/70 p-1">
                         <button
                           type="button"
@@ -911,7 +903,7 @@ export function SummitAndFinaleStage({
                               : 'text-slate-300'
                           }`}
                         >
-                          温柔雪
+                          {ui.finale.snowGentle}
                         </button>
                         <button
                           type="button"
@@ -922,16 +914,18 @@ export function SummitAndFinaleStage({
                               : 'text-slate-300'
                           }`}
                         >
-                          暴雪夜
+                          {ui.finale.snowBlizzard}
                         </button>
                       </div>
                     </div>
                   </div>
 
-                  {/* 愿望星外观（完整水晶挂牌 / 极简光球）+ 树身 3D 彩球开关 */}
+                  {/* 愿望星外观 + 树身 3D 彩球开关 */}
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="space-y-1.5">
-                      <span className="text-[11px] text-slate-400">愿望星样式</span>
+                      <span className="text-[11px] text-[#cfc5b3]">
+                        {ui.finale.wishStyleLabel}
+                      </span>
                       <div className="flex rounded-xl border border-white/10 bg-slate-900/70 p-1">
                         <button
                           type="button"
@@ -941,11 +935,11 @@ export function SummitAndFinaleStage({
                           }}
                           className={`flex-1 rounded-lg py-1.5 text-[11px] transition cursor-pointer ${
                             wishDisplayStyle === 'medallion'
-                              ? 'bg-amber-400 font-semibold text-slate-950'
+                              ? 'bg-[#e8c872] font-semibold text-[#3d2f00]'
                               : 'text-slate-300'
                           }`}
                         >
-                          水晶挂牌
+                          {ui.finale.wishMedallion}
                         </button>
                         <button
                           type="button"
@@ -955,17 +949,17 @@ export function SummitAndFinaleStage({
                           }}
                           className={`flex-1 rounded-lg py-1.5 text-[11px] transition cursor-pointer ${
                             wishDisplayStyle === 'orb'
-                              ? 'bg-amber-400 font-semibold text-slate-950'
+                              ? 'bg-[#e8c872] font-semibold text-[#3d2f00]'
                               : 'text-slate-300'
                           }`}
                         >
-                          极简小球
+                          {ui.finale.wishOrb}
                         </button>
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="text-[11px] text-slate-400">树身彩球</span>
+                      <span className="text-[11px] text-[#cfc5b3]">{ui.finale.baublesLabel}</span>
                       <div className="flex rounded-xl border border-white/10 bg-slate-900/70 p-1">
                         <button
                           type="button"
@@ -976,7 +970,7 @@ export function SummitAndFinaleStage({
                               : 'text-slate-300'
                           }`}
                         >
-                          显示
+                          {ui.finale.showText}
                         </button>
                         <button
                           type="button"
@@ -987,7 +981,7 @@ export function SummitAndFinaleStage({
                               : 'text-slate-300'
                           }`}
                         >
-                          隐藏
+                          {ui.finale.hideText}
                         </button>
                       </div>
                     </div>
@@ -1001,20 +995,20 @@ export function SummitAndFinaleStage({
                         triggerShakeCelebration()
                         setAtmosphereOpen(false)
                       }}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-rose-300 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-md transition hover:brightness-105 cursor-pointer"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#e8c872] px-3.5 py-2 text-xs font-bold text-[#3d2f00] shadow-md transition hover:bg-[#ffe5a4] cursor-pointer"
                     >
                       <Flame className="h-3.5 w-3.5" />
-                      触发极光流光浪潮
+                      {ui.finale.celebrateBtn}
                     </button>
 
                     {needsIosMotionPerm && (
                       <button
                         type="button"
                         onClick={handleEnableIosShake}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200/30 bg-slate-900 px-3 py-2 text-xs text-amber-100 hover:bg-slate-800 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#e8c872]/35 bg-[#2b101d]/80 px-3 py-2 text-xs text-[#ffe5a4] hover:bg-[#381526] cursor-pointer"
                       >
-                        <Smartphone className="h-3.5 w-3.5 text-amber-300" />
-                        开启摇一摇
+                        <Smartphone className="h-3.5 w-3.5 text-[#e8c872]" />
+                        {ui.finale.enableShakeBtn}
                       </button>
                     )}
                   </div>
@@ -1022,24 +1016,22 @@ export function SummitAndFinaleStage({
               )}
             </AnimatePresence>
 
-            {/* 底部轻悬浮磨砂玻璃控制栏（手机单手友好） */}
+            {/* 底部轻悬浮磨砂玻璃控制栏 */}
             <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-3 pb-[env(safe-area-inset-bottom)]">
-              <div className="flex items-center gap-1 rounded-full border border-amber-200/25 bg-slate-950/75 p-1.5 shadow-[0_14px_45px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:gap-1.5 sm:px-2">
-                {/* 1. 十二星座星穹 ⇄ 聚拢成树 */}
+              <div className="flex items-center gap-1 rounded-full border border-[#e8c872]/30 bg-[#121528]/80 p-1.5 shadow-[0_14px_45px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:gap-1.5 sm:px-2">
                 <button
                   type="button"
                   onClick={handleToggleExplode}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition cursor-pointer sm:px-3.5 ${
                     exploded
-                      ? 'bg-gradient-to-r from-violet-400 to-amber-300 text-slate-950 shadow-[0_0_18px_rgba(167,139,250,0.45)]'
-                      : 'text-amber-100 hover:bg-white/10'
+                      ? 'bg-gradient-to-r from-violet-400 to-[#e8c872] text-slate-950 shadow-[0_0_18px_rgba(167,139,250,0.45)]'
+                      : 'text-[#ffe5a4] hover:bg-white/10'
                   }`}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>{exploded ? '聚拢成树' : '十二星座'}</span>
+                  <span>{exploded ? ui.finale.dockTree : ui.finale.dockZodiac}</span>
                 </button>
 
-                {/* 2. 氛围控制台 */}
                 <button
                   type="button"
                   onClick={() => {
@@ -1048,15 +1040,14 @@ export function SummitAndFinaleStage({
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition cursor-pointer sm:px-3.5 ${
                     atmosphereOpen
-                      ? 'bg-amber-400/25 text-amber-200'
-                      : 'text-slate-200 hover:bg-white/10'
+                      ? 'bg-[#e8c872]/25 text-[#ffe5a4]'
+                      : 'text-[#e0e2ef] hover:bg-white/10'
                   }`}
                 >
                   <Sliders className="h-3.5 w-3.5" />
-                  <span>氛围</span>
+                  <span>{ui.finale.dockAtmosphere}</span>
                 </button>
 
-                {/* 3. 全员共享星空 / 只看我的树 */}
                 <button
                   type="button"
                   onClick={() => {
@@ -1065,8 +1056,8 @@ export function SummitAndFinaleStage({
                     if (!next) setSelectedWish(null)
                     setHintBanner(
                       next
-                        ? `✨ 已开启共享星空（共 ${sharedWishes.length} 颗愿望星，点击可查看）`
-                        : '🎄 已切换为静谧独享模式（只看你的树）',
+                        ? ui.finale.sharedOnHint(sharedWishes.length)
+                        : ui.finale.sharedOffHint,
                     )
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition cursor-pointer sm:px-3.5 ${
@@ -1077,11 +1068,10 @@ export function SummitAndFinaleStage({
                 >
                   <Star className={`h-3.5 w-3.5 ${showSharedWishes ? 'fill-sky-300/60' : ''}`} />
                   <span className="hidden xs:inline sm:inline">
-                    {showSharedWishes ? '共享星' : '独享'}
+                    {showSharedWishes ? ui.finale.dockShared : ui.finale.dockSolo}
                   </span>
                 </button>
 
-                {/* 4. 拆礼盒 */}
                 <button
                   type="button"
                   onClick={() => {
@@ -1091,17 +1081,16 @@ export function SummitAndFinaleStage({
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/15 cursor-pointer sm:px-3.5"
                 >
                   <Gift className="h-3.5 w-3.5" />
-                  <span>礼盒</span>
+                  <span>{ui.finale.dockGift}</span>
                 </button>
 
-                {/* 5. 高颜值纪念海报弹窗 */}
                 <button
                   type="button"
                   onClick={handleOpenPoster}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-300 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-md transition hover:brightness-105 cursor-pointer sm:px-4"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#e8c872] px-3.5 py-2 text-xs font-bold text-[#3d2f00] shadow-md transition hover:bg-[#ffe5a4] cursor-pointer sm:px-4"
                 >
                   <ImageIcon className="h-3.5 w-3.5" />
-                  <span>纪念卡</span>
+                  <span>{ui.finale.dockPoster}</span>
                 </button>
               </div>
             </div>
@@ -1110,7 +1099,7 @@ export function SummitAndFinaleStage({
       </AnimatePresence>
 
       {/* ============================================================ */}
-      {/* 独立高颜值竖版圣诞纪念海报弹窗（适合手机长按保存 / 发朋友圈） */}
+      {/* 独立高颜值竖版圣诞纪念海报弹窗 */}
       {/* ============================================================ */}
       <AnimatePresence>
         {posterOpen && (
@@ -1136,37 +1125,35 @@ export function SummitAndFinaleStage({
                 <X className="h-4 w-4" />
               </button>
 
-              {/* 导出海报主体区域 */}
               <div
                 ref={cardRef}
-                className="overflow-hidden rounded-[26px] border border-amber-200/30 bg-gradient-to-b from-[#0b132b] via-[#090f22] to-[#050814] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+                className="overflow-hidden rounded-[26px] border border-[#e8c872]/35 bg-gradient-to-b from-[#1a1426] via-[#121528] to-[#090b14] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
               >
-                <div className="mb-3 flex items-center justify-between text-[10px] text-amber-300/85 uppercase">
+                <div className="mb-3 flex items-center justify-between text-[10px] text-[#ffe5a4]/90 uppercase">
                   <span className="font-editorial">Christmas Resonance · 2026</span>
                   {result.matchedCount > 0 && (
-                    <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[10px] tracking-normal text-amber-200">
-                      同频星光 {result.matchedCount}/6
+                    <span className="rounded-full bg-[#e8c872]/18 px-2.5 py-0.5 text-[10px] tracking-normal text-[#ffe5a4]">
+                      {ui.poster.matchedBadge(result.matchedCount, result.totalCount)}
                     </span>
                   )}
                 </div>
 
-                {/* 实时截取的 3D 圣诞树画幅 */}
-                <div className="relative mb-4 aspect-[4/3.6] w-full overflow-hidden rounded-2xl border border-amber-200/20 bg-[#040814]">
+                <div className="relative mb-4 aspect-[4/3.6] w-full overflow-hidden rounded-2xl border border-[#e8c872]/25 bg-[#040814]">
                   {treeSnapshotUrl ? (
                     <img
                       src={treeSnapshotUrl}
-                      alt="我的 3D 圣诞树"
+                      alt={ui.finale.treeTitle(guestName)}
                       className="h-full w-full object-cover"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs text-slate-400">
                       <CloudSnow className="mr-1.5 h-4 w-4" />
-                      星光圣诞树已点亮
+                      {ui.poster.fallbackTree}
                     </div>
                   )}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#060b1a] via-[#060b1a]/60 to-transparent px-3.5 pt-8 pb-3">
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#090b14] via-[#090b14]/65 to-transparent px-3.5 pt-8 pb-3">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-medium text-amber-100">
+                      <span className="rounded-full border border-[#e8c872]/40 bg-[#e8c872]/20 px-2.5 py-0.5 text-[10px] font-medium text-[#ffe5a4]">
                         {result.personalityTitle}
                       </span>
                       {easterEgg && (
@@ -1175,14 +1162,13 @@ export function SummitAndFinaleStage({
                         </span>
                       )}
                     </div>
-                    <h3 className="font-display mt-1.5 text-lg font-bold text-amber-50">
-                      {guestName} & {hostName} 的树顶之约
+                    <h3 className="font-display mt-1.5 text-lg font-bold text-[#e0e2ef]">
+                      {ui.poster.cardTitle(guestName, hostName)}
                     </h3>
                   </div>
                 </div>
 
-                {/* 3D Pixar 双姜饼人 + 性格寄语 */}
-                <div className="mb-3.5 flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-950/60 px-3 py-2.5">
+                <div className="mb-3.5 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#121528]/75 px-3 py-2.5">
                   <div className="flex shrink-0 items-end gap-1.5">
                     <GingerbreadManSVG style={hostGingerbread} className="h-20 w-16" wave={false} />
                     <GingerbreadManSVG
@@ -1191,74 +1177,71 @@ export function SummitAndFinaleStage({
                       wave={false}
                     />
                   </div>
-                  <p className="text-[11px] leading-relaxed text-slate-300">
+                  <p className="text-[11px] leading-relaxed text-[#cfc5b3]">
                     {result.personalitySummary}
                   </p>
                 </div>
 
-                {/* 双方愿望 */}
-                <div className="mb-3.5 space-y-1.5 rounded-2xl border border-amber-200/15 bg-slate-950/55 p-3 text-[11px]">
-                  <p className="leading-relaxed text-amber-100/95">
-                    <span className="font-semibold text-amber-300">{hostName}：</span>
+                <div className="mb-3.5 space-y-1.5 rounded-2xl border border-[#e8c872]/20 bg-[#121528]/70 p-3 text-[11px]">
+                  <p className="leading-relaxed text-[#ffe5a4]/95">
+                    <span className="font-semibold text-[#e8c872]">{hostName}: </span>
                     {hostWish}
                   </p>
                   {guestWish && (
                     <p className="leading-relaxed text-sky-100/95">
-                      <span className="font-semibold text-sky-300">{guestName}：</span>
+                      <span className="font-semibold text-sky-300">{guestName}: </span>
                       {guestWish}
                     </p>
                   )}
                 </div>
 
-                {/* 6 枚 3D 挂件精致图鉴条 */}
                 <div className="grid grid-cols-6 gap-1.5">
                   {result.ornaments.map((orn) => (
                     <div
                       key={orn.questionId}
-                      className="flex flex-col items-center rounded-xl border border-white/10 bg-slate-900/75 px-1 py-1.5"
+                      className="flex flex-col items-center rounded-xl border border-white/10 bg-[#2b101d]/55 px-1 py-1.5"
                       title={orn.ornamentName}
                     >
                       <OrnamentIconSVG kind={orn.ornamentKind} size={26} />
-                      <span className="mt-1 w-full truncate text-center text-[9px] text-slate-300">
-                        {orn.ornamentName.slice(0, 4)}
+                      <span className="mt-1 w-full truncate text-center text-[9px] text-[#cfc5b3]">
+                        {orn.ornamentName.slice(0, lang === 'en' ? 7 : 4)}
                       </span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* 海报下方分享操作栏 */}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={handleDownloadPoster}
                   disabled={downloading}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-300 px-4 py-3 text-xs font-semibold text-slate-950 shadow-lg transition hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#e8c872] px-4 py-3 text-xs font-bold text-[#3d2f00] shadow-lg transition hover:bg-[#ffe5a4] disabled:opacity-50 cursor-pointer"
                 >
                   <Download className="h-4 w-4" />
-                  {downloading ? '生成中…' : '保存纪念海报'}
+                  {downloading ? ui.poster.savingBtn : ui.poster.saveBtn}
                 </button>
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-amber-200/25 bg-slate-900/85 px-4 py-3 text-xs font-medium text-amber-100 backdrop-blur-md transition hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#e8c872]/30 bg-[#121528]/90 px-4 py-3 text-xs font-medium text-[#ffe5a4] backdrop-blur-md transition hover:bg-[#1d2240] cursor-pointer"
                 >
                   {copied ? (
                     <Check className="h-4 w-4 text-emerald-400" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
-                  {copied ? '已复制链接' : '复制分享链接'}
+                  {copied ? ui.poster.copiedBtn : ui.poster.copyBtn}
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={onReplay}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 py-2.5 text-xs text-slate-300 transition hover:text-amber-100 cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#121528]/80 py-2.5 text-xs text-[#cfc5b3] transition hover:text-[#ffe5a4] cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                {isSharedView ? '我也来爬一次这棵圣诞树' : '重新再爬一次树'}
+                {isSharedView ? ui.poster.replayShared : ui.poster.replayOwn}
               </button>
             </motion.div>
           </motion.div>
@@ -1284,8 +1267,8 @@ export function SummitAndFinaleStage({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md"
             >
-              {/* 圣诞礼盒弹窗（流光边框 + 聚光灯） */}
               <LuxuryGlassCard
+                variant="velvet"
                 borderBeam
                 spotlight
                 roundedClass="rounded-[30px]"
@@ -1300,23 +1283,23 @@ export function SummitAndFinaleStage({
                   <X className="h-5 w-5" />
                 </button>
 
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/30 bg-amber-400/15 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.22)]">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#e8c872]/35 bg-[#e8c872]/15 text-[#ffe5a4] shadow-[0_0_24px_rgba(232,200,114,0.22)]">
                   <Gift className="h-7 w-7" />
                 </div>
 
-                <p className="font-editorial mb-1 text-[11px] text-amber-300/85 uppercase">
-                  {easterEgg ? 'Special Secret Card' : 'Christmas Blessing'}
+                <p className="font-editorial mb-1 text-[11px] text-[#ffe5a4]/85 uppercase">
+                  {easterEgg ? ui.gift.eyebrowSecret : ui.gift.eyebrowDefault}
                 </p>
-                <h3 className="font-display mb-4 text-2xl font-semibold text-amber-50">
-                  致 {guestName}
+                <h3 className="font-display mb-4 text-2xl font-semibold text-[#e0e2ef]">
+                  {ui.gift.toGuest(guestName)}
                 </h3>
 
-                <div className="rounded-2xl border border-amber-200/15 bg-slate-950/60 p-5 text-left text-sm leading-7 text-amber-50/95">
+                <div className="rounded-2xl border border-[#e8c872]/20 bg-[#121528]/70 p-5 text-left text-sm leading-7 text-[#e0e2ef]/95">
                   {easterEgg ? easterEgg.secretMessage : defaultGiftMessage}
                 </div>
 
-                <p className="mt-5 text-right text-xs text-amber-200/75">
-                  —— 在树顶等你的 {hostName} 🎄
+                <p className="mt-5 text-right text-xs text-[#ffe5a4]/80">
+                  {ui.gift.signOff(hostName)}
                 </p>
               </LuxuryGlassCard>
             </motion.div>

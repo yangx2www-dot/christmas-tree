@@ -4,6 +4,7 @@ export interface ZodiacDefinition {
   id: string
   symbol: string
   name: string
+  nameEn: string
   color: string
   /** 归一化局部坐标 [-1, 1] × [-1, 1]，还原真实十二星座经典星图轮廓 */
   stars: Array<[number, number]>
@@ -16,6 +17,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'aries',
     symbol: '♈',
     name: '白羊座',
+    nameEn: 'Aries',
     color: '#ff6b9d',
     stars: [
       [-0.72, 0.25],
@@ -33,6 +35,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'taurus',
     symbol: '♉',
     name: '金牛座',
+    nameEn: 'Taurus',
     color: '#fbbf24',
     stars: [
       [-0.78, 0.62], // 左角尖
@@ -56,6 +59,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'gemini',
     symbol: '♊',
     name: '双子座',
+    nameEn: 'Gemini',
     color: '#38bdf8',
     stars: [
       [-0.42, 0.72], // 北河二
@@ -82,6 +86,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'cancer',
     symbol: '♋',
     name: '巨蟹座',
+    nameEn: 'Cancer',
     color: '#67e8f9',
     stars: [
       [-0.12, 0.76],
@@ -101,6 +106,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'leo',
     symbol: '♌',
     name: '狮子座',
+    nameEn: 'Leo',
     color: '#fde047',
     stars: [
       [-0.58, 0.56], // 镰刀头
@@ -128,6 +134,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'virgo',
     symbol: '♍',
     name: '处女座',
+    nameEn: 'Virgo',
     color: '#c084fc',
     stars: [
       [-0.68, 0.44],
@@ -152,6 +159,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'libra',
     symbol: '♎',
     name: '天秤座',
+    nameEn: 'Libra',
     color: '#f472b6',
     stars: [
       [0.0, 0.68],
@@ -172,6 +180,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'scorpio',
     symbol: '♏',
     name: '天蝎座',
+    nameEn: 'Scorpio',
     color: '#fb7185',
     stars: [
       [-0.72, 0.62], // 蝎螯上
@@ -199,6 +208,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'sagittarius',
     symbol: '♐',
     name: '射手座',
+    nameEn: 'Sagittarius',
     color: '#fb923c',
     stars: [
       [-0.12, 0.72], // 茶壶顶
@@ -226,6 +236,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'capricorn',
     symbol: '♑',
     name: '摩羯座',
+    nameEn: 'Capricorn',
     color: '#34d399',
     stars: [
       [-0.74, 0.44],
@@ -248,6 +259,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'aquarius',
     symbol: '♒',
     name: '水瓶座',
+    nameEn: 'Aquarius',
     color: '#22d3ee',
     stars: [
       [-0.68, 0.56],
@@ -273,6 +285,7 @@ export const TWELVE_ZODIAC: ZodiacDefinition[] = [
     id: 'pisces',
     symbol: '♓',
     name: '双鱼座',
+    nameEn: 'Pisces',
     color: '#a78bfa',
     stars: [
       [-0.72, 0.54], // 左鱼头
@@ -304,6 +317,7 @@ export interface ZodiacLabelAnchor {
   id: string
   symbol: string
   name: string
+  nameEn: string
   color: string
   position: THREE.Vector3
 }
@@ -379,6 +393,7 @@ export function buildZodiacDomeData(ringRadius = 8.4): ZodiacDomeGeometryData {
       id: zodiac.id,
       symbol: zodiac.symbol,
       name: zodiac.name,
+      nameEn: zodiac.nameEn,
       color: zodiac.color,
       position: labelPos,
     })

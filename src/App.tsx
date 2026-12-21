@@ -1,10 +1,16 @@
-import { Volume2, VolumeX } from 'lucide-react'
+import { Globe, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ClimbStage } from './components/ClimbStage'
 import { SnowCanvas } from './components/SnowCanvas'
 import { SummitAndFinaleStage } from './components/SummitAndFinaleStage'
 import { WelcomeEnvelope } from './components/WelcomeEnvelope'
-import { christmasConfig } from './config/christmasConfig'
+import {
+  getInitialLanguage,
+  getLocalizedConfig,
+  getUiCopy,
+  saveLanguage,
+} from './i18n/translations'
+import type { Language } from './i18n/translations'
 import type { TreePalette } from './types/christmas'
 import { audioManager } from './utils/audioManager'
 import {
@@ -17,6 +23,7 @@ import {
 type Stage = 'welcome' | 'climb' | 'summit'
 
 export function App() {
+  const [lang, setLang] = useState<Language>(() => getInitialLanguage())
   const [stage, setStage] = useState<Stage>('welcome')
   const [guestName, setGuestName] = useState('')
   const [guestAnswers, setGuestAnswers] = useState<Record<string, string>>({})
@@ -27,6 +34,17 @@ export function App() {
   const [burstCount, setBurstCount] = useState(0)
   const [summitPhase, setSummitPhase] = useState<'summit' | 'santa-flying' | 'finale'>('summit')
 
+  const siteConfig = useMemo(() => getLocalizedConfig(lang), [lang])
+  const ui = useMemo(() => getUiCopy(lang), [lang])
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN'
+    document.title =
+      lang === 'en'
+        ? 'Our Starlight Christmas Tree · Christmas Resonance'
+        : '属于我们的星光圣诞树 · Christmas Resonance'
+  }, [lang])
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const to = params.get('to')
@@ -34,7 +52,7 @@ export function App() {
 
     const resToken = params.get('res')
     if (resToken) {
-      const decoded = decodeShareState(resToken, christmasConfig.layers)
+      const decoded = decodeShareState(resToken, siteConfig.layers)
       if (decoded) {
         setGuestName(decoded.guestName)
         setGuestAnswers(decoded.answers)
@@ -43,14 +61,22 @@ export function App() {
         setStage('summit')
       }
     }
+    // 仅在首次进入页面时解析分享链接参数
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const handleToggleLang = () => {
+    const next: Language = lang === 'zh' ? 'en' : 'zh'
+    setLang(next)
+    saveLanguage(next)
+  }
 
   const triggerBurst = useCallback(() => {
     setBurstCount((c) => c + 1)
   }, [])
 
   const handleToggleMusic = async () => {
-    const playing = await audioManager.toggle(christmasConfig.bgmUrl)
+    const playing = await audioManager.toggle(siteConfig.bgmUrl)
     setMusicOn(Boolean(playing))
   }
 
@@ -61,7 +87,7 @@ export function App() {
     setIsSharedView(false)
     setStage('climb')
     if (!musicOn) {
-      const playing = await audioManager.start(christmasConfig.bgmUrl)
+      const playing = await audioManager.start(siteConfig.bgmUrl)
       setMusicOn(Boolean(playing))
     }
   }
@@ -69,6 +95,7 @@ export function App() {
   const handleCompleteClimb = (finalAnswers: Record<string, string>) => {
     setGuestAnswers(finalAnswers)
     setStage('summit')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleReplay = () => {
@@ -87,74 +114,90 @@ export function App() {
     setIsSharedView(false)
     setSummitPhase('summit')
     setStage('welcome')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const climbResult = useMemo(() => {
     if (stage !== 'summit') return null
-    return buildClimbResult(
-      christmasConfig.hostAnswers,
-      guestAnswers,
-      christmasConfig.layers,
-    )
-  }, [stage, guestAnswers])
+    return buildClimbResult(siteConfig.hostAnswers, guestAnswers, siteConfig.layers, lang)
+  }, [stage, guestAnswers, siteConfig, lang])
 
   const livePalette: TreePalette = useMemo(() => {
     if (stage === 'summit' && climbResult) {
       return climbResult.palette
     }
-    const firstChoice = christmasConfig.layers[0]?.options.find(
-      (o) => o.id === guestAnswers[christmasConfig.layers[0].id],
+    const firstChoice = siteConfig.layers[0]?.options.find(
+      (o) => o.id === guestAnswers[siteConfig.layers[0].id],
     )
     return firstChoice?.paletteOverride ?? 'frost-silver'
-  }, [stage, guestAnswers, climbResult])
+  }, [stage, guestAnswers, climbResult, siteConfig])
 
   const easterEgg = useMemo(
-    () => findEasterEgg(guestName, toParam, christmasConfig.easterEggs),
-    [guestName, toParam],
+    () => findEasterEgg(guestName, toParam, siteConfig.easterEggs),
+    [guestName, toParam, siteConfig.easterEggs],
   )
 
   const buildShareUrl = useCallback(
     (wish: string) => {
       if (typeof window === 'undefined' || !guestName) return ''
-      const token = encodeShareState(guestName, guestAnswers, christmasConfig.layers, wish)
+      const token = encodeShareState(guestName, guestAnswers, siteConfig.layers, wish)
       const url = new URL(window.location.href)
       url.searchParams.delete('admin')
       url.searchParams.set('res', token)
+      if (lang === 'en') {
+        url.searchParams.set('lang', 'en')
+      } else {
+        url.searchParams.delete('lang')
+      }
       return url.toString()
     },
-    [guestName, guestAnswers],
+    [guestName, guestAnswers, siteConfig.layers, lang],
   )
 
   const pauseBgSnow = stage === 'summit' && summitPhase === 'finale'
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-hidden">
+    <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
       <SnowCanvas palette={livePalette} burstCount={burstCount} paused={pauseBgSnow} />
 
-      {/* 右上角音乐开关 */}
-      <button
-        onClick={handleToggleMusic}
-        aria-label={musicOn ? '关闭圣诞音乐' : '开启圣诞音乐'}
-        className="fixed top-4 right-4 z-40 flex items-center gap-1.5 rounded-full border border-amber-200/25 bg-slate-900/70 px-3.5 py-2 text-xs text-amber-100 shadow-lg backdrop-blur-md transition hover:bg-slate-800 cursor-pointer"
-      >
-        {musicOn ? (
-          <>
-            <Volume2 className="h-4 w-4 text-amber-300" />
-            <span className="hidden sm:inline">圣诞旋律播放中</span>
-          </>
-        ) : (
-          <>
-            <VolumeX className="h-4 w-4 text-slate-400" />
-            <span className="hidden sm:inline">开启音乐</span>
-          </>
-        )}
-      </button>
+      {/* 右上角悬浮控制组：中英文切换 + 圣诞音乐开关 */}
+      <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleToggleLang}
+          aria-label={lang === 'zh' ? 'Switch to English' : '切换为中文'}
+          className="flex items-center gap-1.5 rounded-full border border-[#e8c872]/30 bg-[#121528]/80 px-3 py-2 text-xs font-medium text-[#ffe5a4] shadow-lg backdrop-blur-md transition hover:border-[#e8c872]/60 hover:bg-[#1c2038] cursor-pointer"
+        >
+          <Globe className="h-3.5 w-3.5 text-[#e8c872]" />
+          <span>{lang === 'zh' ? 'EN' : '中文'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleMusic}
+          aria-label={musicOn ? ui.musicAriaOn : ui.musicAriaOff}
+          className="flex items-center gap-1.5 rounded-full border border-[#e8c872]/30 bg-[#121528]/80 px-3.5 py-2 text-xs text-[#ffe5a4] shadow-lg backdrop-blur-md transition hover:border-[#e8c872]/60 hover:bg-[#1c2038] cursor-pointer"
+        >
+          {musicOn ? (
+            <>
+              <Volume2 className="h-4 w-4 text-[#e8c872]" />
+              <span className="hidden sm:inline">{ui.musicOnLabel}</span>
+            </>
+          ) : (
+            <>
+              <VolumeX className="h-4 w-4 text-slate-400" />
+              <span className="hidden sm:inline">{ui.musicOffLabel}</span>
+            </>
+          )}
+        </button>
+      </div>
 
       {stage === 'welcome' && (
         <WelcomeEnvelope
-          hostName={christmasConfig.hostName}
-          welcomeTitle={christmasConfig.welcomeTitle}
-          welcomeLetter={christmasConfig.welcomeLetter}
+          lang={lang}
+          hostName={siteConfig.hostName}
+          welcomeTitle={siteConfig.welcomeTitle}
+          welcomeLetter={siteConfig.welcomeLetter}
           initialName={easterEgg?.displayName ?? ''}
           onStart={handleStartClimb}
         />
@@ -162,10 +205,11 @@ export function App() {
 
       {stage === 'climb' && (
         <ClimbStage
-          hostName={christmasConfig.hostName}
+          lang={lang}
+          hostName={siteConfig.hostName}
           guestName={guestName}
-          layers={christmasConfig.layers}
-          hostAnswers={christmasConfig.hostAnswers}
+          layers={siteConfig.layers}
+          hostAnswers={siteConfig.hostAnswers}
           onBurstParticle={triggerBurst}
           onAnswerSound={(matched) => audioManager.playBellChime(matched)}
           onComplete={handleCompleteClimb}
@@ -174,12 +218,13 @@ export function App() {
 
       {stage === 'summit' && climbResult && (
         <SummitAndFinaleStage
-          hostName={christmasConfig.hostName}
+          lang={lang}
+          hostName={siteConfig.hostName}
           guestName={guestName}
-          hostWish={christmasConfig.hostWish}
+          hostWish={siteConfig.hostWish}
           initialGuestWish={sharedWish}
           result={climbResult}
-          defaultGiftMessage={christmasConfig.defaultGiftMessage}
+          defaultGiftMessage={siteConfig.defaultGiftMessage}
           easterEgg={easterEgg}
           buildShareUrl={buildShareUrl}
           isSharedView={isSharedView}

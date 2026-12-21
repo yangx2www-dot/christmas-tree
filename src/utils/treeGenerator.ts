@@ -1,3 +1,5 @@
+import { PERSONALITY_COPY_EN } from '../i18n/translations'
+import type { Language } from '../i18n/translations'
 import type {
   ClimbLayerQuestion,
   ClimbResult,
@@ -96,6 +98,7 @@ export function buildClimbResult(
   hostAnswers: Record<string, string>,
   guestAnswers: Record<string, string>,
   layers: ClimbLayerQuestion[],
+  lang: Language = 'zh',
 ): ClimbResult {
   const guestScores = calculateTraitScores(guestAnswers, layers)
   const hostScores = calculateTraitScores(hostAnswers, layers)
@@ -127,7 +130,7 @@ export function buildClimbResult(
     })
   }
 
-  const copy = PERSONALITY_COPY[guestTrait]
+  const copy = lang === 'en' ? PERSONALITY_COPY_EN[guestTrait] : PERSONALITY_COPY[guestTrait]
 
   return {
     palette,
