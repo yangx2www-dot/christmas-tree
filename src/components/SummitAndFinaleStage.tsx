@@ -40,6 +40,7 @@ import {
   submitSharedWish,
 } from '../utils/wishService'
 import { GingerbreadManSVG } from './GingerbreadManSVG'
+import { LuxuryGlassCard } from './LuxuryGlassCard'
 import { OrnamentIconSVG } from './OrnamentIconSVG'
 import { ParticleTree3D } from './ParticleTree3D'
 import { SantaSleighSVG } from './SantaSleighSVG'
@@ -68,11 +69,11 @@ const SCARF_OPTIONS = [
   { label: '暖阳金', color: '#f59e0b' },
 ]
 
-const ACCESSORY_OPTIONS: Array<{ label: string; value: GingerbreadAccessory }> = [
-  { label: '圣诞帽', value: 'santa-hat' },
-  { label: '热可可', value: 'cocoa' },
-  { label: '小铃铛', value: 'bell' },
-  { label: '简洁款', value: 'none' },
+const ACCESSORY_OPTIONS: Array<{ label: string; badgeText: string; value: GingerbreadAccessory }> = [
+  { label: '圣诞帽', badgeText: '红绒圣诞帽', value: 'santa-hat' },
+  { label: '热可可', badgeText: '棉花糖可可', value: 'cocoa' },
+  { label: '小铃铛', badgeText: '金色小铃铛', value: 'bell' },
+  { label: '简洁款', badgeText: '暖绒蝴蝶结', value: 'none' },
 ]
 
 const PALETTE_OPTIONS: Array<{ value: TreePalette; label: string; dot: string }> = [
@@ -386,89 +387,142 @@ export function SummitAndFinaleStage({
     <div className="relative z-10 min-h-[100dvh] w-full">
       <AnimatePresence mode="wait">
         {/* ============================================================ */}
-        {/* 第一幕：树顶汇合与许愿（清爽呼吸感玻璃卡片） */}
+        {/* 第一幕：Option C · 暖冬丝绒绘本（Stitch 设计系统精准落地） */}
         {/* ============================================================ */}
         {phase === 'summit' && (
           <motion.div
             key="summit"
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.55 }}
-            className="mx-auto flex min-h-[100dvh] max-w-xl items-center justify-center px-4 py-10"
+            transition={{ duration: 0.5 }}
+            className="velvet-aurora-backdrop mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col justify-center gap-4 px-5 pt-14 pb-8 sm:max-w-[500px] sm:pt-10"
           >
-            <div className="w-full rounded-[28px] border border-amber-200/20 bg-slate-900/72 p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.72)] backdrop-blur-xl sm:p-8">
-              <p className="mb-1 text-[11px] font-medium tracking-[0.26em] text-amber-300/80 uppercase">
-                Reached The Tree Top
+            {/* 1. 诗意绘本 Hero 标题区（直接悬浮于暖冬丝绒星夜之上，告别笨重单一大盒子） */}
+            <section className="flex flex-col items-center gap-1.5 text-center">
+              <p className="font-editorial text-[11px] font-semibold text-[#ffe5a4] uppercase">
+                REACHED THE TREE TOP · 2026
               </p>
-              <h2 className="font-display mb-2 text-2xl font-bold text-amber-50 sm:text-3xl">
+              <h2 className="font-display text-3xl font-bold text-[#e0e2ef] sm:text-[34px]">
                 你终于爬到树顶啦！
               </h2>
-              <p className="mx-auto mb-5 max-w-sm text-xs leading-relaxed text-slate-300/90">
-                {hostName} 早就变成了姜饼人在树顶星冠旁等你。换个喜欢的配饰，把你的圣诞愿望挂上星空吧。
+              <p className="max-w-xs text-[13px] leading-relaxed text-[#cfc5b3] sm:max-w-sm">
+                {hostName} 早就化作圣诞姜饼人在树顶星冠旁等你。挑一个喜欢的配饰与专属星光，把你的心愿挂上漫天星空吧。
               </p>
+            </section>
 
-              {/* 精修双姜饼人并肩同框 */}
-              <div className="relative mx-auto mb-5 flex max-w-sm items-end justify-center gap-6 rounded-2xl border border-amber-200/15 bg-gradient-to-b from-slate-950/65 to-slate-900/50 px-4 pt-7 pb-4">
-                <div className="absolute top-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1 text-[10px] tracking-widest text-amber-300/85">
-                  <Sparkles className="h-3.5 w-3.5 animate-pulse text-amber-300" />
-                  <span>树顶之约</span>
-                </div>
-                <GingerbreadManSVG style={hostGingerbread} name={hostName} className="h-28 w-24" />
-                <div className="mb-12 text-amber-300/80">✦</div>
-                <GingerbreadManSVG
-                  style={customizedGuestGingerbread}
-                  name={guestName}
-                  className="h-28 w-24"
-                />
+            {/* 2. 暖冬绯红丝绒 · 双 3D 姜饼人故事画框（Border Beam + Spotlight） */}
+            <LuxuryGlassCard
+              variant="velvet"
+              borderBeam
+              spotlight
+              roundedClass="rounded-[24px]"
+              innerClassName="flex flex-col gap-3 p-3.5 sm:p-4"
+            >
+              <div className="flex items-center justify-between px-1">
+                <span className="text-sm font-semibold tracking-wide text-[#ffe5a4]">树顶之约</span>
+                <span className="text-xs font-medium text-[#ffe0e2]">
+                  {hostName} &amp; {guestName}
+                </span>
               </div>
 
-              {/* 微调围巾与配饰 */}
-              <div className="mb-5 space-y-3 rounded-2xl border border-white/10 bg-slate-950/45 p-3.5 text-left">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-amber-100/85">围巾配色</span>
-                  <div className="flex items-center gap-2.5">
-                    {SCARF_OPTIONS.map((item) => (
+              {/* 暖冬星夜角色画框 + 底部双胶囊角色徽章 */}
+              <div className="relative overflow-hidden rounded-[18px] border border-[#e8c872]/25 bg-[radial-gradient(ellipse_at_50%_32%,rgba(244,63,94,0.22),rgba(18,21,40,0.92)_70%)] px-3 pt-4 pb-11">
+                <div className="flex items-end justify-around gap-2">
+                  <GingerbreadManSVG
+                    style={hostGingerbread}
+                    className="h-32 w-28 sm:h-36 sm:w-32"
+                  />
+                  <span className="mb-14 text-sm text-[#e8c872]/80">✦</span>
+                  <GingerbreadManSVG
+                    style={customizedGuestGingerbread}
+                    className="h-32 w-28 sm:h-36 sm:w-32"
+                  />
+                </div>
+
+                {/* 底部双角色精致徽章条 */}
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-around gap-2 bg-gradient-to-t from-[#121528] via-[#121528]/90 to-transparent px-2.5 pt-5 pb-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c872]/35 bg-[#121528]/92 px-3 py-1 text-[11px] font-medium text-[#e0e2ef] shadow-sm">
+                    <span className="h-2 w-2 rounded-full bg-[#e8c872] shadow-[0_0_8px_#e8c872]" />
+                    {hostName} · 金色小铃铛
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border bg-[#121528]/92 px-3 py-1 text-[11px] font-medium text-[#e0e2ef] shadow-sm transition-colors duration-300"
+                    style={{ borderColor: `${scarfColor}70` }}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: scarfColor, boxShadow: `0 0 8px ${scarfColor}` }}
+                    />
+                    {guestName} ·{' '}
+                    {ACCESSORY_OPTIONS.find((a) => a.value === accessory)?.badgeText ?? '红绒圣诞帽'}
+                  </span>
+                </div>
+              </div>
+            </LuxuryGlassCard>
+
+            {/* 3. 宝石触感控件 & 丝绒许愿卡片（Border Beam + Spotlight） */}
+            <LuxuryGlassCard
+              variant="indigo"
+              borderBeam
+              spotlight
+              roundedClass="rounded-[24px]"
+              innerClassName="flex flex-col gap-3.5 p-4 sm:p-5 text-left"
+            >
+              {/* 宝石星光色 */}
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-[#e0e2ef]">专属星光色</span>
+                <div className="flex items-center gap-3" role="radiogroup" aria-label="专属星光色">
+                  {SCARF_OPTIONS.map((item) => {
+                    const active = scarfColor === item.color
+                    return (
                       <button
                         key={item.color}
                         type="button"
                         title={item.label}
+                        aria-label={item.label}
+                        aria-pressed={active}
                         onClick={() => setScarfColor(item.color)}
-                        className={`h-5 w-5 rounded-full border-2 transition cursor-pointer ${
-                          scarfColor === item.color
-                            ? 'scale-125 border-white shadow-[0_0_10px_rgba(255,255,255,0.45)]'
-                            : 'border-transparent opacity-75 hover:opacity-100'
+                        className={`h-6 w-6 rounded-full transition-transform duration-150 cursor-pointer ${
+                          active
+                            ? 'scale-110 ring-2 ring-[#e8c872] ring-offset-2 ring-offset-[#121528]'
+                            : 'ring-2 ring-transparent ring-offset-2 ring-offset-[#121528] opacity-85 hover:opacity-100'
                         }`}
                         style={{ backgroundColor: item.color }}
                       />
-                    ))}
-                  </div>
+                    )
+                  })}
                 </div>
+              </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-amber-100/85">树顶配饰</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ACCESSORY_OPTIONS.map((item) => (
+              {/* 4 列丝绒姜饼人造型胶囊 */}
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-[#e0e2ef]">姜饼人造型</span>
+                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="姜饼人造型">
+                  {ACCESSORY_OPTIONS.map((item) => {
+                    const active = accessory === item.value
+                    return (
                       <button
                         key={item.value}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setAccessory(item.value)}
-                        className={`rounded-full px-3 py-1 text-[11px] transition cursor-pointer ${
-                          accessory === item.value
-                            ? 'bg-amber-400 font-semibold text-slate-950'
-                            : 'bg-slate-800/90 text-slate-300 hover:bg-slate-700'
+                        className={`rounded-full px-2 py-2 text-center text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                          active
+                            ? 'bg-[#e8c872] text-[#3d2f00] shadow-[0_4px_16px_rgba(232,200,114,0.35)]'
+                            : 'border border-[#e8c872]/25 bg-[#2b101d]/75 text-[#e0e2ef] hover:border-[#e8c872]/50 hover:bg-[#381526]/85'
                         }`}
                       >
                         {item.label}
                       </button>
-                    ))}
-                  </div>
+                    )
+                  })}
                 </div>
               </div>
 
-              {/* 许愿输入 + 公开共享星空勾选 */}
-              <div className="space-y-3 text-left">
-                <label htmlFor="guest-wish" className="block text-xs font-medium text-amber-200">
+              {/* 许愿输入区 + 丝绒快捷心愿胶囊 */}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="guest-wish" className="text-xs font-semibold text-[#e0e2ef]">
                   写下你的圣诞愿望，星光雪橇将带它点亮整棵树：
                 </label>
                 <textarea
@@ -478,7 +532,7 @@ export function SummitAndFinaleStage({
                   value={guestWish}
                   onChange={(e) => setGuestWish(e.target.value)}
                   placeholder="写下你的新年/圣诞愿望（80 字以内）..."
-                  className="w-full resize-none rounded-2xl border border-amber-200/25 bg-slate-950/70 px-4 py-3 text-sm text-amber-50 placeholder-slate-400 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/20"
+                  className="w-full resize-none rounded-[14px] border border-[#e8c872]/30 bg-[#121528]/90 px-3.5 py-2.5 text-sm text-[#e0e2ef] placeholder-[#cfc5b3]/65 outline-none transition focus:border-[#e8c872] focus:ring-1 focus:ring-[#e8c872]"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   {QUICK_WISHES.map((w) => (
@@ -486,41 +540,42 @@ export function SummitAndFinaleStage({
                       key={w}
                       type="button"
                       onClick={() => setGuestWish(w)}
-                      className="rounded-full border border-white/10 bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-amber-300/40 hover:text-amber-100 cursor-pointer"
+                      className="rounded-full border border-[#e8c872]/25 bg-[#2b101d]/65 px-3 py-1 text-[11px] text-[#cfc5b3] transition-colors duration-150 hover:border-[#e8c872]/55 hover:text-[#ffe5a4] cursor-pointer"
                     >
-                      + {w.slice(0, 12)}…
+                      + {w.slice(0, 11)}…
                     </button>
                   ))}
                 </div>
-
-                {/* 多人共创隐私开关 */}
-                <label className="flex items-start gap-2.5 rounded-xl border border-amber-200/15 bg-amber-400/5 px-3 py-2.5 text-xs text-slate-200 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={shareToPublicTree}
-                    onChange={(e) => setShareToPublicTree(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-amber-400"
-                  />
-                  <span className="leading-relaxed">
-                    把我的愿望化作一颗星星，挂到大家的共享圣诞树上
-                    <span className="block text-[11px] text-slate-400">
-                      取消勾选则仅自己可见，不会公开展示给其他朋友
-                    </span>
-                  </span>
-                </label>
               </div>
 
+              {/* 共享星空勾选 */}
+              <label className="flex cursor-pointer items-start gap-2 select-none">
+                <input
+                  type="checkbox"
+                  checked={shareToPublicTree}
+                  onChange={(e) => setShareToPublicTree(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#f43f5e]"
+                />
+                <span className="text-xs leading-relaxed text-[#cfc5b3]">
+                  把我的愿望化作一颗星星，挂到大家的共享圣诞树上
+                  <span className="block text-[10px] text-[#cfc5b3]/65">
+                    取消勾选则仅自己可见，不会公开展示
+                  </span>
+                </span>
+              </label>
+
+              {/* 香槟金奢华主按钮 */}
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileHover={{ scale: 1.015 }}
+                whileTap={{ scale: 0.985 }}
                 disabled={!guestWish.trim()}
                 onClick={handleSummonSanta}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-300 to-rose-300 px-6 py-3.5 text-base font-semibold text-slate-950 shadow-[0_8px_28px_rgba(251,191,36,0.35)] transition disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[16px] bg-[#e8c872] px-6 py-3.5 text-sm font-bold text-[#3d2f00] shadow-[0_10px_30px_rgba(232,200,114,0.32),inset_0_1px_0_rgba(255,255,255,0.55)] transition hover:bg-[#ffe5a4] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
               >
-                <Stars className="h-5 w-5" />
+                <Stars className="h-4.5 w-4.5" />
                 挂上心愿，召唤星光雪橇
               </motion.button>
-            </div>
+            </LuxuryGlassCard>
           </motion.div>
         )}
 
@@ -554,22 +609,24 @@ export function SummitAndFinaleStage({
               initial={{ scale: 0.92, y: 14, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               transition={{ delay: 0.35, duration: 0.6 }}
-              className="w-full max-w-md space-y-3 rounded-3xl border border-amber-200/25 bg-slate-950/65 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-xl"
+              className="w-full max-w-md"
             >
-              <p className="text-[11px] font-medium tracking-[0.26em] text-amber-300/90 uppercase">
-                Starlight Wishes Collected ✦
-              </p>
-              <div className="rounded-2xl border border-amber-200/15 bg-slate-900/65 p-3.5 text-left text-xs leading-relaxed text-amber-100">
-                <span className="font-semibold text-amber-300">{hostName} 的愿望：</span>
-                {hostWish}
-              </div>
-              <div className="rounded-2xl border border-sky-200/15 bg-slate-900/65 p-3.5 text-left text-xs leading-relaxed text-sky-100">
-                <span className="font-semibold text-sky-300">{guestName} 的愿望：</span>
-                {guestWish}
-              </div>
-              <p className="pt-1 text-xs text-slate-300/90">
-                星光雪橇已载着心愿飞向树顶星冠，正在为你点亮整片夜空…
-              </p>
+              <LuxuryGlassCard borderBeam spotlight roundedClass="rounded-[28px]" innerClassName="space-y-3 p-6">
+                <p className="font-editorial text-[11px] font-semibold text-amber-300/90 uppercase">
+                  Starlight Wishes Collected ✦
+                </p>
+                <div className="rounded-2xl border border-amber-200/15 bg-slate-950/65 p-3.5 text-left text-xs leading-relaxed text-amber-100">
+                  <span className="font-semibold text-amber-300">{hostName} 的愿望：</span>
+                  {hostWish}
+                </div>
+                <div className="rounded-2xl border border-sky-200/15 bg-slate-950/65 p-3.5 text-left text-xs leading-relaxed text-sky-100">
+                  <span className="font-semibold text-sky-300">{guestName} 的愿望：</span>
+                  {guestWish}
+                </div>
+                <p className="pt-1 text-xs text-slate-300/90">
+                  星光雪橇已载着心愿飞向树顶星冠，正在为你点亮整片夜空…
+                </p>
+              </LuxuryGlassCard>
             </motion.div>
           </motion.div>
         )}
@@ -1060,10 +1117,10 @@ export function SummitAndFinaleStage({
                 ref={cardRef}
                 className="overflow-hidden rounded-[26px] border border-amber-200/30 bg-gradient-to-b from-[#0b132b] via-[#090f22] to-[#050814] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
               >
-                <div className="mb-3 flex items-center justify-between text-[10px] tracking-[0.22em] text-amber-300/80 uppercase">
-                  <span>Christmas Resonance 2026</span>
+                <div className="mb-3 flex items-center justify-between text-[10px] text-amber-300/85 uppercase">
+                  <span className="font-editorial">Christmas Resonance · 2026</span>
                   {result.matchedCount > 0 && (
-                    <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] tracking-normal text-amber-200">
+                    <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[10px] tracking-normal text-amber-200">
                       同频星光 {result.matchedCount}/6
                     </span>
                   )}
@@ -1100,13 +1157,13 @@ export function SummitAndFinaleStage({
                   </div>
                 </div>
 
-                {/* 精修双姜饼人 + 性格寄语 */}
+                {/* 3D Pixar 双姜饼人 + 性格寄语 */}
                 <div className="mb-3.5 flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-950/60 px-3 py-2.5">
-                  <div className="flex shrink-0 items-end gap-1">
-                    <GingerbreadManSVG style={hostGingerbread} className="h-16 w-14" wave={false} />
+                  <div className="flex shrink-0 items-end gap-1.5">
+                    <GingerbreadManSVG style={hostGingerbread} className="h-20 w-16" wave={false} />
                     <GingerbreadManSVG
                       style={customizedGuestGingerbread}
-                      className="h-16 w-14"
+                      className="h-20 w-16"
                       wave={false}
                     />
                   </div>
@@ -1201,32 +1258,43 @@ export function SummitAndFinaleStage({
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md rounded-3xl border border-amber-300/35 bg-gradient-to-b from-[#171c36] to-[#0b0f22] p-7 text-center shadow-2xl"
+              className="w-full max-w-md"
             >
-              <button
-                type="button"
-                onClick={() => setGiftOpen(false)}
-                className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white cursor-pointer"
+              {/* 圣诞礼盒弹窗（流光边框 + 聚光灯） */}
+              <LuxuryGlassCard
+                borderBeam
+                spotlight
+                roundedClass="rounded-[30px]"
+                className="w-full max-w-md"
+                innerClassName="relative p-7 text-center sm:p-8"
               >
-                <X className="h-5 w-5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setGiftOpen(false)}
+                  className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
 
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300">
-                <Gift className="h-7 w-7" />
-              </div>
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/30 bg-amber-400/15 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.22)]">
+                  <Gift className="h-7 w-7" />
+                </div>
 
-              <p className="mb-1 text-xs tracking-widest text-amber-300/80 uppercase">
-                {easterEgg ? 'Special Secret Card' : 'Christmas Blessing'}
-              </p>
-              <h3 className="font-display mb-4 text-2xl font-bold text-amber-50">致 {guestName}</h3>
+                <p className="font-editorial mb-1 text-[11px] text-amber-300/85 uppercase">
+                  {easterEgg ? 'Special Secret Card' : 'Christmas Blessing'}
+                </p>
+                <h3 className="font-display mb-4 text-2xl font-semibold text-amber-50">
+                  致 {guestName}
+                </h3>
 
-              <div className="rounded-2xl border border-amber-200/15 bg-slate-950/55 p-5 text-left text-sm leading-relaxed text-amber-50/95">
-                {easterEgg ? easterEgg.secretMessage : defaultGiftMessage}
-              </div>
+                <div className="rounded-2xl border border-amber-200/15 bg-slate-950/60 p-5 text-left text-sm leading-7 text-amber-50/95">
+                  {easterEgg ? easterEgg.secretMessage : defaultGiftMessage}
+                </div>
 
-              <p className="mt-5 text-right text-xs text-amber-200/75">
-                —— 在树顶等你的 {hostName} 🎄
-              </p>
+                <p className="mt-5 text-right text-xs text-amber-200/75">
+                  —— 在树顶等你的 {hostName} 🎄
+                </p>
+              </LuxuryGlassCard>
             </motion.div>
           </motion.div>
         )}

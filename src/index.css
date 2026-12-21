@@ -1,16 +1,90 @@
 @import "tailwindcss";
 
+:root {
+  /* Stitch DESIGN.md · Starlight Tree Top (Option C · Warm Aurora Velvet) */
+  --champagne-gold: #e8c872;
+  --champagne-bright: #ffe5a4;
+  --champagne-ink: #3d2f00;
+  --obsidian-night: #090b12;
+  --midnight-indigo: #121528;
+  --velvet-crimson: #2b101d;
+  --velvet-surface: #181b25;
+  --starlight-crimson: #f43f5e;
+  --starlight-blush: #ffe0e2;
+  --on-surface: #e0e2ef;
+  --on-surface-variant: #cfc5b3;
+}
+
 @layer base {
   html,
   body {
-    font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Serif SC', 'Songti SC', 'Microsoft YaHei', Georgia, serif;
+    font-family:
+      'LXGW WenKai Screen',
+      'PingFang SC',
+      'Hiragino Sans GB',
+      'Microsoft YaHei',
+      -apple-system,
+      sans-serif;
+    background-color: var(--midnight-indigo);
+    color: var(--on-surface);
     overflow-x: hidden;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   .font-display {
-    font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, 'Times New Roman', serif;
+    font-family:
+      'Cormorant Garamond',
+      'LXGW WenKai Screen',
+      'Songti SC',
+      'STSong',
+      Georgia,
+      serif;
+    letter-spacing: 0.03em;
+  }
+
+  .font-editorial {
+    font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+    letter-spacing: 0.24em;
+  }
+}
+
+/* 【03 流光边框 Border Beam】暖冬绯红 × 香槟金高光沿圆角边框 4 秒匀速旋转 */
+@keyframes borderBeamSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.border-beam-conic {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 230deg,
+    rgba(244, 63, 94, 0.72) 280deg,
+    rgba(232, 200, 114, 0.96) 322deg,
+    rgba(255, 229, 164, 0.95) 344deg,
+    transparent 360deg
+  );
+  animation: borderBeamSpin 4s linear infinite;
+  will-change: transform;
+}
+
+/* Option C 暖冬丝绒极光背景光韵 */
+.velvet-aurora-backdrop {
+  background-image:
+    radial-gradient(ellipse 420px 280px at 50% 16%, rgba(244, 63, 94, 0.17), transparent 72%),
+    radial-gradient(ellipse 380px 240px at 50% 56%, rgba(232, 200, 114, 0.1), transparent 76%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .border-beam-conic {
+    animation: none;
   }
 }
 

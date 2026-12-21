@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion'
-import { Gift, Sparkles } from 'lucide-react'
+import { MailOpen, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { audioManager } from '../utils/audioManager'
+import { LuxuryGlassCard, SpotlightPanel } from './LuxuryGlassCard'
 
 interface WelcomeEnvelopeProps {
   hostName: string
@@ -21,6 +23,12 @@ export function WelcomeEnvelope({
   const [name, setName] = useState(initialName)
   const [opened, setOpened] = useState(false)
 
+  const handleOpenLetter = () => {
+    audioManager.unlock()
+    audioManager.playEnvelopeOpen()
+    setOpened(true)
+  }
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     const trimmed = name.trim()
@@ -30,84 +38,112 @@ export function WelcomeEnvelope({
 
   return (
     <div className="relative z-10 flex min-h-[100dvh] items-center justify-center px-4 py-10">
+      {/* 卡片背后极柔和的圣诞金粉氛围光晕 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.14)_0%,rgba(244,114,182,0.08)_42%,transparent_72%)] blur-2xl"
+      />
+
       <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.96 }}
+        initial={{ opacity: 0, y: 26, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.7, ease: 'easeOut' }}
-        className="w-full max-w-md rounded-3xl border border-amber-200/20 bg-slate-900/65 p-7 text-center shadow-[0_24px_80px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-9"
+        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-[460px]"
       >
-        {/* 顶部悬浮礼盒徽章 */}
-        <motion.div
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-          className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-300/35 bg-gradient-to-br from-amber-400/25 to-rose-500/20 text-amber-200 shadow-inner"
+        <LuxuryGlassCard
+          variant="velvet"
+          borderBeam
+          spotlight
+          roundedClass="rounded-[30px]"
+          innerClassName="p-7 text-center sm:p-10"
         >
-          <Gift className="h-8 w-8" />
-        </motion.div>
-
-        <p className="mb-2 text-xs font-medium tracking-[0.25em] text-amber-300/80 uppercase">
-          From {hostName} · Merry Christmas
-        </p>
-        <h1 className="font-display mb-4 text-3xl font-bold tracking-wide text-amber-50 sm:text-4xl">
-          {welcomeTitle}
-        </h1>
-
-        {!opened ? (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-            <p className="text-sm leading-relaxed text-slate-300/90">
-              {hostName} 在雪夜里为你留了一封圣诞来信，点击拆开它，开启属于你们的圣诞树。
-            </p>
-            <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => setOpened(true)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-300 to-rose-300 px-6 py-3.5 text-base font-semibold text-slate-950 shadow-[0_8px_30px_rgba(251,191,36,0.35)] transition hover:brightness-105 cursor-pointer"
-            >
-              <Sparkles className="h-5 w-5" />
-              拆开圣诞来信
-            </motion.button>
-          </motion.div>
-        ) : (
-          <motion.form
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            onSubmit={handleSubmit}
-            className="space-y-5"
+          {/* 顶部精致金色火漆徽章 */}
+          <motion.div
+            animate={{ y: [0, -5, 0] }}
+            transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+            className="relative mx-auto mb-6 flex h-18 w-18 items-center justify-center"
           >
-            <div className="rounded-2xl border border-amber-200/15 bg-slate-950/50 p-4 text-left text-sm leading-relaxed text-amber-50/90">
-              {welcomeLetter}
-            </div>
+            <span className="absolute inset-0 rounded-full border border-dashed border-amber-300/35" />
+            <span className="absolute inset-1.5 rounded-full border border-amber-200/30 bg-gradient-to-br from-rose-600/35 via-amber-500/25 to-amber-300/20 shadow-[0_0_28px_rgba(251,191,36,0.28),inset_0_1px_1px_rgba(255,255,255,0.35)]" />
+            <MailOpen className="relative z-10 h-7 w-7 text-amber-200 drop-shadow-[0_2px_8px_rgba(251,191,36,0.45)]" />
+          </motion.div>
 
-            <div className="text-left">
-              <label htmlFor="guest-name" className="mb-2 block text-xs font-medium tracking-wider text-amber-200/80">
-                怎么称呼你？（将刻在你们的圣诞树铭牌上）
-              </label>
-              <input
-                id="guest-name"
-                type="text"
-                maxLength={16}
-                required
-                autoFocus
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="输入你的名字或昵称..."
-                className="w-full rounded-xl border border-amber-200/25 bg-slate-950/70 px-4 py-3 text-sm text-amber-50 placeholder-slate-400 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25"
-              />
-            </div>
+          <p className="font-editorial mb-2.5 text-[11px] font-semibold text-amber-300/85 uppercase">
+            From {hostName} · Winter 2026
+          </p>
 
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              type="submit"
-              disabled={!name.trim()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 px-6 py-3.5 text-base font-semibold text-slate-950 shadow-[0_8px_28px_rgba(251,191,36,0.3)] transition disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+          <h1 className="font-display mb-4 text-3xl font-semibold leading-snug text-amber-50 sm:text-[34px]">
+            {welcomeTitle}
+          </h1>
+
+          {/* 精致渐变金线分隔 */}
+          <div className="mx-auto mb-6 flex w-36 items-center justify-center gap-2">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-amber-300/50" />
+            <span className="text-[10px] text-amber-300/80">✦</span>
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-amber-300/50" />
+          </div>
+
+          {!opened ? (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-7">
+              <p className="mx-auto max-w-xs text-sm leading-7 text-slate-300/90">
+                {hostName} 在雪夜里为你封存了一封圣诞来信，轻启金色火漆，点亮只属于我们的流光圣诞树。
+              </p>
+
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handleOpenLetter}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[16px] bg-[#e8c872] px-6 py-4 text-base font-bold text-[#3d2f00] shadow-[0_12px_36px_rgba(232,200,114,0.32),inset_0_1px_0_rgba(255,255,255,0.58)] transition hover:bg-[#ffe5a4] cursor-pointer"
+              >
+                <Sparkles className="h-4.5 w-4.5" />
+                轻启圣诞来信
+              </motion.button>
+            </motion.div>
+          ) : (
+            <motion.form
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45 }}
+              onSubmit={handleSubmit}
+              className="space-y-5"
             >
-              <Sparkles className="h-5 w-5" />
-              开始种下我的圣诞树
-            </motion.button>
-          </motion.form>
-        )}
+              <SpotlightPanel className="rounded-2xl border border-amber-200/15 bg-slate-950/60 p-5 text-left">
+                <p className="text-[13.5px] leading-7 text-amber-50/92">{welcomeLetter}</p>
+              </SpotlightPanel>
+
+              <div className="text-left">
+                <label
+                  htmlFor="guest-name"
+                  className="mb-2 block text-xs font-medium tracking-wider text-amber-200/85"
+                >
+                  怎么称呼你？（将镌刻在你的圣诞树星光铭牌上）
+                </label>
+                <input
+                  id="guest-name"
+                  type="text"
+                  maxLength={16}
+                  required
+                  autoFocus
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="输入你的名字或昵称..."
+                  className="w-full rounded-2xl border border-amber-200/20 bg-slate-950/75 px-4 py-3.5 text-sm text-amber-50 placeholder-slate-400/80 shadow-inner outline-none transition focus:border-amber-300/75 focus:ring-2 focus:ring-amber-300/20"
+                />
+              </div>
+
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                type="submit"
+                disabled={!name.trim()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[16px] bg-[#e8c872] px-6 py-3.5 text-base font-bold text-[#3d2f00] shadow-[0_10px_32px_rgba(232,200,114,0.3),inset_0_1px_0_rgba(255,255,255,0.58)] transition hover:bg-[#ffe5a4] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+              >
+                <Sparkles className="h-4.5 w-4.5" />
+                开始点亮我的圣诞树
+              </motion.button>
+            </motion.form>
+          )}
+        </LuxuryGlassCard>
       </motion.div>
     </div>
   )
