@@ -313,6 +313,11 @@ export interface UiCopy {
     matchedHost: (host: string) => string
     optionOrnamentPrefix: string
     scrollHint: string
+    mobileSpinHint: string
+    unlockedBadge: (layer: number, total: number) => string
+    nextLayerBtn: (next: number) => string
+    toSummitBtn: (host: string) => string
+    collectedLabel: (count: number, total: number) => string
   }
   summit: {
     eyebrow: string
@@ -426,7 +431,12 @@ export function getUiCopy(lang: Language): UiCopy {
         placedOrnament: (name) => `✦ Hung 「${name}」 on the boughs`,
         matchedHost: (host) => `In sync with ${host}`,
         optionOrnamentPrefix: '✦ Hang 3D ornament: ',
-        scrollHint: 'Scroll down to choose your ornament ↓',
+        scrollHint: 'Tap or scroll down to choose ↓',
+        mobileSpinHint: 'Swipe sideways to spin · Scroll freely ↓',
+        unlockedBadge: (layer, total) => `Layer ${layer} / ${total} · Bespoke Ornament Hung`,
+        nextLayerBtn: (next) => `Climb to Layer ${next}`,
+        toSummitBtn: (host) => `Ascend to Meet ${host} ★`,
+        collectedLabel: (count, total) => `Tree Ornaments Collected (${count}/${total})`,
       },
       summit: {
         eyebrow: 'REACHED THE TREE TOP · 2026',
@@ -558,9 +568,14 @@ export function getUiCopy(lang: Language): UiCopy {
       summitLabel: '树顶 ★',
       rootLabel: '树根',
       placedOrnament: (name) => `✦ 已在枝梢挂上「${name}」`,
-      matchedHost: (host) => `与 ${host} 同频`,
+      matchedHost: (host) => `与 ${host} 心有灵犀`,
       optionOrnamentPrefix: '✦ 挂上专属挂件：',
-      scrollHint: '向下轻滑选择本层圣诞挂件 ↓',
+      scrollHint: '点击或下滑查看本层选择 ↓',
+      mobileSpinHint: '左右滑旋转看树 · 上下滑顺畅翻页',
+      unlockedBadge: (layer, total) => `第 ${layer} / ${total} 层 · 专属挂件已点亮`,
+      nextLayerBtn: (next) => `继续攀登第 ${next} 层`,
+      toSummitBtn: (host) => `登顶去见 ${host} ★`,
+      collectedLabel: (count, total) => `已挂上树枝的专属挂件 (${count}/${total})`,
     },
     summit: {
       eyebrow: 'REACHED THE TREE TOP · 2026',

@@ -52,6 +52,8 @@ export interface ParticleTree3DProps {
   showBaubles?: boolean
   /** 当前界面语言（控制十二星座铭牌中英文） */
   lang?: Language
+  /** 手机端允许在 3D 画布区域纵向滑动翻页（避免 OrbitControls 锁死页面滚动） */
+  allowPageScroll?: boolean
   /** 当前聚焦选中的愿望星 ID */
   selectedWishId?: string | null
   /** 点击树上某颗愿望星时回调 */
@@ -651,6 +653,7 @@ export function ParticleTree3D({
   wishDisplayStyle = 'medallion',
   showBaubles = true,
   lang = 'zh',
+  allowPageScroll = false,
   selectedWishId = null,
   onSelectWish,
   onTouchNote,
@@ -670,6 +673,7 @@ export function ParticleTree3D({
   const wishDisplayStyleRef = useRef(wishDisplayStyle)
   const showBaublesRef = useRef(showBaubles)
   const langRef = useRef<Language>(lang)
+  const allowPageScrollRef = useRef(allowPageScroll)
   const sharedWishesRef = useRef(sharedWishes)
   const selectedWishIdRef = useRef(selectedWishId)
   const onSelectWishRef = useRef(onSelectWish)
@@ -699,6 +703,7 @@ export function ParticleTree3D({
     wishDisplayStyleRef.current = wishDisplayStyle
     showBaublesRef.current = showBaubles
     langRef.current = lang
+    allowPageScrollRef.current = allowPageScroll
     sharedWishesRef.current = sharedWishes
     selectedWishIdRef.current = selectedWishId
     onSelectWishRef.current = onSelectWish
@@ -804,9 +809,24 @@ export function ParticleTree3D({
     controls.enableDamping = true
     controls.dampingFactor = 0.06
     controls.enablePan = false
+    controls.enableZoom = !allowPageScrollRef.current
     controls.minDistance = 8.0
     controls.maxDistance = 28.0
     controls.target.set(0, fullViewRef.current ? 0.68 : 0.3, 0)
+
+    // 关键兼容修复：在答题选挂件页的移动端，OrbitControls 默认会写入 touch-action: none 并拦截触摸，
+    // 导致用户在圣诞树画布区域上下滑时页面卡死无法滚动！这里改为仅允许原生纵向滚动 + 被动横向滑转树体。
+    const yieldMobileScroll =
+      allowPageScrollRef.current &&
+      (isMobile ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches))
+
+    if (yieldMobileScroll) {
+      controls.enabled = false
+      renderer.domElement.style.touchAction = 'pan-y'
+    } else if (allowPageScrollRef.current) {
+      renderer.domElement.style.touchAction = 'pan-y'
+    }
 
     const bokehTex = createBokehTexture()
     const sparkleTex = createSparkleStarTexture()
@@ -1144,6 +1164,13 @@ export function ParticleTree3D({
     const texLoader = new THREE.TextureLoader()
     const ornamentTexCache = new Map<string, THREE.Texture>()
     let chosenOrnamentMats: THREE.SpriteMaterial[] = []
+    let chosenOrnamentEntries: Array<{
+      sprite: THREE.Sprite
+      halo: THREE.Sprite
+      baseY: number
+      baseScale: number
+      phase: number
+    }> = []
 
     const rebuildChosenOrnaments = (list: PlacedOrnament[]) => {
       while (chosenOrnamentsGroup.children.length > 0) {
@@ -1151,8 +1178,9 @@ export function ParticleTree3D({
       }
       chosenOrnamentMats.forEach((m) => m.dispose())
       chosenOrnamentMats = []
+      chosenOrnamentEntries = []
 
-      list.forEach((orn) => {
+      list.forEach((orn, idx) => {
         let tex = ornamentTexCache.get(orn.ornamentKind)
         if (!tex) {
           tex = texLoader.load(`./ornaments/${orn.ornamentKind}.png`)
@@ -1162,27 +1190,53 @@ export function ParticleTree3D({
           ornamentTexCache.set(orn.ornamentKind, tex)
         }
 
-        // 每层在树周身 120° 错落挂 2 枚清晰立体 3D 挂件（正面与侧面都能一眼看清）
-        const copies = 2
+        // 每层在树周身 120° 错落挂 3 枚清晰立体 3D 专属挂件（任何角度都能一眼看到精美的实体挂件）
+        const copies = 3
         for (let c = 0; c < copies; c++) {
-          const normY = Math.min(0.86, 0.13 + (orn.layerNumber - 1) * 0.135 + c * 0.035)
+          const normY = Math.min(0.87, 0.14 + (orn.layerNumber - 1) * 0.132 + (c - 1) * 0.022)
           const y = TREE_BOTTOM_Y + normY * TREE_HEIGHT
-          const r = treeRadiusAtHeight(normY) + 0.34
-          const theta = (orn.layerNumber - 1) * 1.15 + c * Math.PI + 0.35
+          const r = treeRadiusAtHeight(normY) + 0.38
+          const theta = (orn.layerNumber - 1) * 0.92 + (c * Math.PI * 2) / copies + 0.25
+
+          const px = Math.cos(theta) * r
+          const pz = Math.sin(theta) * r
+
+          // 挂件背后柔和香槟金/主题色小光晕，衬托精致立体挂件轮廓
+          const haloMat = new THREE.SpriteMaterial({
+            map: bokehTex,
+            color: new THREE.Color(orn.color || '#ffe5a4'),
+            transparent: true,
+            opacity: 0.42,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+          const halo = new THREE.Sprite(haloMat)
+          const sz = orn.layerNumber >= 5 ? 0.94 : 1.08
+          halo.position.set(px, y, pz)
+          halo.scale.set(sz * 1.45, sz * 1.45, 1)
+          chosenOrnamentsGroup.add(halo)
+          chosenOrnamentMats.push(haloMat)
 
           const mat = new THREE.SpriteMaterial({
             map: tex,
             transparent: true,
-            opacity: 0.98,
+            opacity: 1,
             depthWrite: false,
             blending: THREE.NormalBlending,
           })
           const sp = new THREE.Sprite(mat)
-          sp.position.set(Math.cos(theta) * r, y, Math.sin(theta) * r)
-          const sz = orn.layerNumber >= 5 ? 0.68 : 0.78
+          sp.position.set(px, y, pz)
           sp.scale.set(sz, sz, 1)
           chosenOrnamentsGroup.add(sp)
           chosenOrnamentMats.push(mat)
+
+          chosenOrnamentEntries.push({
+            sprite: sp,
+            halo,
+            baseY: y,
+            baseScale: sz,
+            phase: idx * 1.3 + c * 2.1,
+          })
         }
       })
     }
@@ -1598,6 +1652,37 @@ export function ParticleTree3D({
     renderer.domElement.addEventListener('pointerup', handlePointerUp)
     renderer.domElement.addEventListener('pointerleave', handlePointerLeave)
 
+    // 移动端答题页专用：被动监听横向滑动来旋转圣诞树，绝不调用 preventDefault，100% 放行原生纵向页面滚动
+    let touchLastX = 0
+    let touchLastY = 0
+    let touchTracking = false
+    const handlePassiveTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return
+      touchLastX = e.touches[0].clientX
+      touchLastY = e.touches[0].clientY
+      touchTracking = true
+    }
+    const handlePassiveTouchMove = (e: TouchEvent) => {
+      if (!touchTracking || e.touches.length !== 1) return
+      const nx = e.touches[0].clientX
+      const ny = e.touches[0].clientY
+      const dx = nx - touchLastX
+      const dy = ny - touchLastY
+      touchLastX = nx
+      touchLastY = ny
+      if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+        treeGroup.rotation.y += dx * 0.011
+      }
+    }
+    const handlePassiveTouchEnd = () => {
+      touchTracking = false
+    }
+    if (yieldMobileScroll) {
+      renderer.domElement.addEventListener('touchstart', handlePassiveTouchStart, { passive: true })
+      renderer.domElement.addEventListener('touchmove', handlePassiveTouchMove, { passive: true })
+      renderer.domElement.addEventListener('touchend', handlePassiveTouchEnd, { passive: true })
+    }
+
     onRegisterCaptureRef.current?.(() => {
       composer.render()
       return renderer.domElement.toDataURL('image/png')
@@ -1686,12 +1771,20 @@ export function ParticleTree3D({
       // 金属彩球与流光丝带随答题解锁、开关和星云状态优雅渐显/隐退
       const treeVis = Math.max(0, 1 - explodeCurrent * 1.65)
 
-      // 清晰 3D 已选挂件在星云展开时优雅隐藏，树形下清晰呈现
+      // 清晰 3D 已选挂件在星云展开时优雅隐藏，树形下清晰轻盈呼吸悬浮呈现
       chosenOrnamentsGroup.visible = treeVis > 0.25
       if (chosenOrnamentsGroup.visible) {
-        const ornOpacity = Math.min(0.98, treeVis)
-        for (let i = 0; i < chosenOrnamentMats.length; i++) {
-          chosenOrnamentMats[i].opacity = ornOpacity
+        const ornOpacity = Math.min(1, treeVis)
+        for (let i = 0; i < chosenOrnamentEntries.length; i++) {
+          const entry = chosenOrnamentEntries[i]
+          const bob = Math.sin(elapsed * 2.1 + entry.phase) * 0.055
+          entry.sprite.position.y = entry.baseY + bob
+          entry.halo.position.y = entry.baseY + bob
+          const pulse = 1 + Math.sin(elapsed * 2.4 + entry.phase) * 0.045
+          entry.sprite.scale.set(entry.baseScale * pulse, entry.baseScale * pulse, 1)
+          ;(entry.sprite.material as THREE.SpriteMaterial).opacity = ornOpacity
+          ;(entry.halo.material as THREE.SpriteMaterial).opacity =
+            ornOpacity * (0.34 + 0.14 * Math.sin(elapsed * 2.6 + entry.phase))
         }
       }
       const unlocked = ornamentsRef.current.length
@@ -1796,13 +1889,17 @@ export function ParticleTree3D({
           camera.position.set(0, 1.45, fullViewZ)
           controls.target.set(0, 0.68, 0)
         }
-        controls.enabled = true
+        controls.enabled = !yieldMobileScroll
         if (focusFramesLeft > 0 && focusCameraGoal && focusTargetGoal) {
           camera.position.lerp(focusCameraGoal, 0.075)
           controls.target.lerp(focusTargetGoal, 0.085)
           focusFramesLeft -= 1
         }
-        controls.update()
+        if (controls.enabled) {
+          controls.update()
+        } else {
+          camera.lookAt(controls.target)
+        }
       }
       prevFullView = fullViewRef.current
 
@@ -1827,6 +1924,11 @@ export function ParticleTree3D({
       renderer.domElement.removeEventListener('pointermove', handlePointerMove)
       renderer.domElement.removeEventListener('pointerup', handlePointerUp)
       renderer.domElement.removeEventListener('pointerleave', handlePointerLeave)
+      if (yieldMobileScroll) {
+        renderer.domElement.removeEventListener('touchstart', handlePassiveTouchStart)
+        renderer.domElement.removeEventListener('touchmove', handlePassiveTouchMove)
+        renderer.domElement.removeEventListener('touchend', handlePassiveTouchEnd)
+      }
       observer.disconnect()
       cancelAnimationFrame(animId)
       clearWishStars()
@@ -1871,7 +1973,7 @@ export function ParticleTree3D({
     <div
       ref={containerRef}
       className={`relative h-full w-full overflow-hidden select-none ${
-        interactive || fullView ? 'touch-none' : ''
+        allowPageScroll ? 'touch-pan-y' : interactive || fullView ? 'touch-none' : ''
       } ${className}`}
       style={{ background: NEON_THEMES[palette].bg }}
     />
