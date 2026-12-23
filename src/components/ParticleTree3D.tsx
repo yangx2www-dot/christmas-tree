@@ -1200,7 +1200,7 @@ export function ParticleTree3D({
       list.forEach((orn, idx) => {
         let tex = ornamentTexCache.get(orn.ornamentKind)
         if (!tex) {
-          tex = texLoader.load(`./ornaments/${orn.ornamentKind}.png`)
+          tex = texLoader.load(`./ornaments/${orn.ornamentKind}.webp`)
           tex.colorSpace = THREE.SRGBColorSpace
           tex.minFilter = THREE.LinearFilter
           tex.magFilter = THREE.LinearFilter

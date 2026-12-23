@@ -27,10 +27,11 @@ export function OrnamentIconSVG({
         <span className="pointer-events-none absolute -inset-1 rounded-full border border-dashed border-amber-300/80 shadow-[0_0_12px_rgba(253,224,71,0.45)]" />
       )}
       <img
-        src={`./ornaments/${kind}.png`}
+        src={`./ornaments/${kind}.webp`}
         alt={kind}
         width={size}
         height={size}
+        decoding="async"
         loading="lazy"
         className="h-full w-full object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]"
       />

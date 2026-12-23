@@ -213,7 +213,7 @@ export function createWishMedallionTexture(wish: SharedWish): THREE.CanvasTextur
       renderMedallion(img)
       texture.needsUpdate = true
     }
-    img.src = `./ornaments/${wish.ornamentKind}.png`
+    img.src = `./ornaments/${wish.ornamentKind}.webp`
   }
 
   return texture

@@ -9,10 +9,10 @@ interface GingerbreadManSVGProps {
 }
 
 const ACCESSORY_IMG: Record<GingerbreadAccessory, string> = {
-  'santa-hat': './gingerbread/santa-hat.png',
-  cocoa: './gingerbread/cocoa.png',
-  bell: './gingerbread/bell.png',
-  none: './gingerbread/none.png',
+  'santa-hat': './gingerbread/santa-hat.webp',
+  cocoa: './gingerbread/cocoa.webp',
+  bell: './gingerbread/bell.webp',
+  none: './gingerbread/none.webp',
 }
 
 /**

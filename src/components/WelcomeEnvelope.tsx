@@ -13,6 +13,7 @@ interface WelcomeEnvelopeProps {
   welcomeTitle: string
   welcomeLetter: string
   initialName?: string
+  onOpenEnvelope?: () => void
   onStart: (guestName: string) => void
 }
 
@@ -37,6 +38,7 @@ export function WelcomeEnvelope({
   welcomeTitle,
   welcomeLetter,
   initialName = '',
+  onOpenEnvelope,
   onStart,
 }: WelcomeEnvelopeProps) {
   const [name, setName] = useState(initialName)
@@ -48,6 +50,7 @@ export function WelcomeEnvelope({
     if (opening || opened) return
     audioManager.unlock()
     audioManager.playEnvelopeOpen()
+    onOpenEnvelope?.()
     setOpening(true)
     window.setTimeout(() => {
       setOpened(true)
@@ -147,8 +150,12 @@ export function WelcomeEnvelope({
                       className="group relative block w-full cursor-pointer focus:outline-none"
                     >
                       <img
-                        src="./envelope-hero.png"
+                        src="./envelope-hero.webp"
                         alt={ui.openBtn}
+                        width={560}
+                        height={407}
+                        fetchPriority="high"
+                        decoding="async"
                         className="relative z-10 h-auto w-full select-none drop-shadow-[0_18px_36px_rgba(0,0,0,0.68)]"
                       />
 
@@ -228,8 +235,11 @@ export function WelcomeEnvelope({
                 {/* 顶部精致微缩丝绒信封徽章 */}
                 <div className="flex items-center justify-center gap-2.5">
                   <img
-                    src="./envelope-hero.png"
+                    src="./envelope-hero.webp"
                     alt=""
+                    width={56}
+                    height={40}
+                    decoding="async"
                     className="h-10 w-auto drop-shadow-[0_6px_14px_rgba(0,0,0,0.5)]"
                   />
                   <span className="rounded-full border border-[#e8c872]/35 bg-[#121528]/75 px-3 py-1 text-[11px] font-medium text-[#ffe5a4]">

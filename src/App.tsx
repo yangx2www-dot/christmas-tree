@@ -1,8 +1,6 @@
-import { Globe, Volume2, VolumeX } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ClimbStage } from './components/ClimbStage'
+import { Globe, Sparkles, Volume2, VolumeX } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SnowCanvas } from './components/SnowCanvas'
-import { SummitAndFinaleStage } from './components/SummitAndFinaleStage'
 import { WelcomeEnvelope } from './components/WelcomeEnvelope'
 import {
   getInitialLanguage,
@@ -20,22 +18,67 @@ import {
   findEasterEgg,
 } from './utils/treeGenerator'
 
+// 按需代码拆分：首屏欢迎信封完全不下载 Three.js (~650KB)，秒级首屏呈现；拆信时后台静默预加载 3D 引擎！
+const loadClimbStage = () =>
+  import('./components/ClimbStage').then((m) => ({ default: m.ClimbStage }))
+const loadSummitStage = () =>
+  import('./components/SummitAndFinaleStage').then((m) => ({ default: m.SummitAndFinaleStage }))
+
+const ClimbStage = lazy(loadClimbStage)
+const SummitAndFinaleStage = lazy(loadSummitStage)
+
 type Stage = 'welcome' | 'climb' | 'summit'
+
+const LAYER1_ORNAMENT_PREFETCH = [
+  './ornaments/amber-lantern.webp',
+  './ornaments/aurora-crystal.webp',
+  './ornaments/pine-bell.webp',
+  './ornaments/frosting-bauble.webp',
+]
+
+function StageLoadingFallback({ lang }: { lang: Language }) {
+  return (
+    <div className="relative z-10 flex min-h-[100dvh] w-full flex-col items-center justify-center gap-3 px-4 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#e8c872]/40 bg-[#121528]/80 shadow-[0_0_24px_rgba(232,200,114,0.3)]">
+        <Sparkles className="h-5 w-5 animate-pulse text-[#ffe5a4]" />
+      </div>
+      <p className="text-xs tracking-[0.18em] text-[#ffe5a4]/90">
+        {lang === 'en' ? 'ILLUMINATING 3D STARLIGHT TREE…' : '正在为你点亮 3D 星光圣诞树…'}
+      </p>
+    </div>
+  )
+}
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => getInitialLanguage())
-  const [stage, setStage] = useState<Stage>('welcome')
-  const [guestName, setGuestName] = useState('')
-  const [guestAnswers, setGuestAnswers] = useState<Record<string, string>>({})
-  const [sharedWish, setSharedWish] = useState('')
-  const [musicOn, setMusicOn] = useState(false)
-  const [isSharedView, setIsSharedView] = useState(false)
-  const [toParam, setToParam] = useState<string | null>(null)
-  const [burstCount, setBurstCount] = useState(0)
-  const [summitPhase, setSummitPhase] = useState<'summit' | 'santa-flying' | 'finale'>('summit')
-
   const siteConfig = useMemo(() => getLocalizedConfig(lang), [lang])
   const ui = useMemo(() => getUiCopy(lang), [lang])
+
+  // 首次加载时同步解析分享参数（无额外 useEffect 重渲染，且消除 lint 警告）
+  const initialShared = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return { to: null as string | null, decoded: null }
+    }
+    const params = new URLSearchParams(window.location.search)
+    const to = params.get('to')
+    const resToken = params.get('res')
+    const decoded = resToken ? decodeShareState(resToken, getLocalizedConfig(getInitialLanguage()).layers) : null
+    return { to, decoded }
+  }, [])
+
+  const [stage, setStage] = useState<Stage>(() => (initialShared.decoded ? 'summit' : 'welcome'))
+  const [guestName, setGuestName] = useState(() => initialShared.decoded?.guestName ?? '')
+  const [guestAnswers, setGuestAnswers] = useState<Record<string, string>>(
+    () => initialShared.decoded?.answers ?? {},
+  )
+  const [sharedWish, setSharedWish] = useState(() => initialShared.decoded?.guestWish ?? '')
+  const [musicOn, setMusicOn] = useState(false)
+  const [isSharedView, setIsSharedView] = useState(() => Boolean(initialShared.decoded))
+  const [toParam] = useState<string | null>(() => initialShared.to)
+  const [burstCount, setBurstCount] = useState(0)
+  const [summitPhase, setSummitPhase] = useState<'summit' | 'santa-flying' | 'finale'>('summit')
+  const prefetchedClimbRef = useRef(false)
+  const prefetchedSummitRef = useRef(false)
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN'
@@ -45,25 +88,35 @@ export function App() {
         : '属于我们的星光圣诞树 · Christmas Resonance'
   }, [lang])
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const to = params.get('to')
-    if (to) setToParam(to)
-
-    const resToken = params.get('res')
-    if (resToken) {
-      const decoded = decodeShareState(resToken, siteConfig.layers)
-      if (decoded) {
-        setGuestName(decoded.guestName)
-        setGuestAnswers(decoded.answers)
-        setSharedWish(decoded.guestWish)
-        setIsSharedView(true)
-        setStage('summit')
-      }
-    }
-    // 仅在首次进入页面时解析分享链接参数
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // 首屏呈现后空闲时 / 拆信瞬间静默预热 3D 爬树引擎与第 1 层挂件，进入爬树阶段几乎零等待
+  const prefetchClimbAssets = useCallback(() => {
+    if (prefetchedClimbRef.current) return
+    prefetchedClimbRef.current = true
+    void loadClimbStage()
+    LAYER1_ORNAMENT_PREFETCH.forEach((src) => {
+      const img = new Image()
+      img.decoding = 'async'
+      img.src = src
+    })
   }, [])
+
+  const prefetchSummitAssets = useCallback(() => {
+    if (prefetchedSummitRef.current) return
+    prefetchedSummitRef.current = true
+    void loadSummitStage()
+  }, [])
+
+  useEffect(() => {
+    if (stage !== 'welcome') return
+    const timer = window.setTimeout(prefetchClimbAssets, 1600)
+    return () => window.clearTimeout(timer)
+  }, [stage, prefetchClimbAssets])
+
+  useEffect(() => {
+    if (stage !== 'climb') return
+    const timer = window.setTimeout(prefetchSummitAssets, 2000)
+    return () => window.clearTimeout(timer)
+  }, [stage, prefetchSummitAssets])
 
   const handleToggleLang = () => {
     const next: Language = lang === 'zh' ? 'en' : 'zh'
@@ -81,6 +134,7 @@ export function App() {
   }
 
   const handleStartClimb = async (name: string) => {
+    prefetchClimbAssets()
     setGuestName(name)
     setGuestAnswers({})
     setSharedWish('')
@@ -199,40 +253,45 @@ export function App() {
           welcomeTitle={siteConfig.welcomeTitle}
           welcomeLetter={siteConfig.welcomeLetter}
           initialName={easterEgg?.displayName ?? ''}
+          onOpenEnvelope={prefetchClimbAssets}
           onStart={handleStartClimb}
         />
       )}
 
       {stage === 'climb' && (
-        <ClimbStage
-          lang={lang}
-          hostName={siteConfig.hostName}
-          guestName={guestName}
-          layers={siteConfig.layers}
-          hostAnswers={siteConfig.hostAnswers}
-          onBurstParticle={triggerBurst}
-          onAnswerSound={(matched) => audioManager.playBellChime(matched)}
-          onComplete={handleCompleteClimb}
-        />
+        <Suspense fallback={<StageLoadingFallback lang={lang} />}>
+          <ClimbStage
+            lang={lang}
+            hostName={siteConfig.hostName}
+            guestName={guestName}
+            layers={siteConfig.layers}
+            hostAnswers={siteConfig.hostAnswers}
+            onBurstParticle={triggerBurst}
+            onAnswerSound={(matched) => audioManager.playBellChime(matched)}
+            onComplete={handleCompleteClimb}
+          />
+        </Suspense>
       )}
 
       {stage === 'summit' && climbResult && (
-        <SummitAndFinaleStage
-          lang={lang}
-          hostName={siteConfig.hostName}
-          guestName={guestName}
-          hostWish={siteConfig.hostWish}
-          initialGuestWish={sharedWish}
-          result={climbResult}
-          defaultGiftMessage={siteConfig.defaultGiftMessage}
-          easterEgg={easterEgg}
-          buildShareUrl={buildShareUrl}
-          isSharedView={isSharedView}
-          onBurstParticle={triggerBurst}
-          onSummonSantaSound={() => audioManager.playBellChime(true)}
-          onReplay={handleReplay}
-          onPhaseChange={setSummitPhase}
-        />
+        <Suspense fallback={<StageLoadingFallback lang={lang} />}>
+          <SummitAndFinaleStage
+            lang={lang}
+            hostName={siteConfig.hostName}
+            guestName={guestName}
+            hostWish={siteConfig.hostWish}
+            initialGuestWish={sharedWish}
+            result={climbResult}
+            defaultGiftMessage={siteConfig.defaultGiftMessage}
+            easterEgg={easterEgg}
+            buildShareUrl={buildShareUrl}
+            isSharedView={isSharedView}
+            onBurstParticle={triggerBurst}
+            onSummonSantaSound={() => audioManager.playBellChime(true)}
+            onReplay={handleReplay}
+            onPhaseChange={setSummitPhase}
+          />
+        </Suspense>
       )}
     </div>
   )

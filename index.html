@@ -11,6 +11,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./og-cover.jpg" />
+    <link
+      rel="preload"
+      as="image"
+      href="./envelope-hero.webp"
+      type="image/webp"
+      fetchpriority="high"
+    />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://yangx2www-dot.github.io/christmas-tree/" />
     <meta property="og:title" content="爬上这棵星光圣诞树 · Christmas Resonance" />
@@ -35,25 +42,39 @@
     />
     <meta itemprop="image" content="https://yangx2www-dot.github.io/christmas-tree/og-cover.jpg" />
     <title>属于我们的星光圣诞树 · Christmas Resonance</title>
-    <!-- 霞鹜文楷屏幕版（国内高速 BootCDN，异步无阻塞加载，兼容微信） -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.bootcdn.net/ajax/libs/lxgw-wenkai-screen-webfont/1.7.0/style.min.css"
-      media="print"
-      onload="this.media='all'"
-    />
+    <style>
+      @keyframes bootPulse {
+        0%, 100% { opacity: 0.55; transform: scale(0.95); }
+        50% { opacity: 1; transform: scale(1.06); }
+      }
+      .boot-splash {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: radial-gradient(ellipse at 50% 24%, rgba(244,63,94,0.16), transparent 65%), #121528;
+        color: #ffe5a4;
+        font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+      .boot-star {
+        width: 46px;
+        height: 46px;
+        animation: bootPulse 1.8s ease-in-out infinite;
+        filter: drop-shadow(0 0 14px rgba(232,200,114,0.65));
+      }
+    </style>
   </head>
   <body class="bg-[#121528] text-amber-50 antialiased selection:bg-amber-400/30">
-    <!-- 供微信内置浏览器抓取分享缩略图（不占视口、不阻塞渲染） -->
-    <img
-      src="./og-cover.jpg"
-      alt=""
-      aria-hidden="true"
-      width="320"
-      height="320"
-      style="position:fixed;top:-9999px;left:-9999px;width:320px;height:320px;opacity:0;pointer-events:none;"
-    />
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash">
+        <svg class="boot-star" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M32 6 L36.5 25.5 L56 32 L36.5 38.5 L32 58 L27.5 38.5 L8 32 L27.5 25.5 Z" fill="#ffe5a4" />
+        </svg>
+        <div style="font-size:12px;letter-spacing:0.22em;opacity:0.88;">LIGHTING UP STARLIGHT…</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

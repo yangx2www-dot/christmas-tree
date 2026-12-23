@@ -1,6 +1,4 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { toPng } from 'html-to-image'
-import QRCode from 'qrcode'
 import {
   ArrowLeft,
   Check,
@@ -343,20 +341,23 @@ export function SummitAndFinaleStage({
         setTreeSnapshotUrl('')
       }
     }
-    // 二维码指向简洁主入口（模块更疏朗、微信远距离一秒识别），扫码直接开始点亮属于自己的圣诞树
+    // 二维码指向简洁主入口（模块更疏朗、微信远距离一秒识别），按需动态加载 qrcode 库不占首屏体积
     const qrTarget =
       lang === 'en'
         ? 'https://yangx2www-dot.github.io/christmas-tree/?lang=en'
         : 'https://yangx2www-dot.github.io/christmas-tree/'
-    void QRCode.toDataURL(qrTarget, {
-      width: 180,
-      margin: 1,
-      errorCorrectionLevel: 'M',
-      color: {
-        dark: '#121528',
-        light: '#fff9eb',
-      },
-    })
+    void import('qrcode')
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(qrTarget, {
+          width: 180,
+          margin: 1,
+          errorCorrectionLevel: 'M',
+          color: {
+            dark: '#121528',
+            light: '#fff9eb',
+          },
+        }),
+      )
       .then((url) => setQrCodeDataUrl(url))
       .catch(() => setQrCodeDataUrl(''))
     setPosterOpen(true)
@@ -387,6 +388,7 @@ export function SummitAndFinaleStage({
     if (!cardRef.current || downloading) return
     setDownloading(true)
     try {
+      const { toPng } = await import('html-to-image')
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
         pixelRatio: 2,
@@ -458,8 +460,9 @@ export function SummitAndFinaleStage({
 
               <div className="relative overflow-hidden rounded-[18px] border border-[#e8c872]/35 bg-[#121528] shadow-[inset_0_0_24px_rgba(0,0,0,0.55)]">
                 <img
-                  src="./gingerbread/storybook-stage.jpg"
+                  src="./gingerbread/storybook-stage.webp"
                   alt={ui.summit.stageTitle}
+                  decoding="async"
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center brightness-95"
                 />
                 <div

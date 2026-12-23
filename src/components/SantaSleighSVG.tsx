@@ -53,7 +53,7 @@ export function SantaSleighSVG({ className = '' }: SantaSleighSVGProps) {
 
       {/* 3D Pixar 圣诞老人与双驯鹿雪橇本体 */}
       <motion.img
-        src="./santa-sleigh.png"
+        src="./santa-sleigh.webp"
         alt="圣诞老人驾驯鹿雪橇飞掠雪夜"
         animate={{ y: [0, -7, 0], rotate: [-1.2, 1.2, -1.2] }}
         transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
