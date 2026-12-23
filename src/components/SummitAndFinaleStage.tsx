@@ -341,9 +341,11 @@ export function SummitAndFinaleStage({
         setTreeSnapshotUrl('')
       }
     }
-    // 二维码自动指向当前访问域名主入口（兼容 GitHub Pages / 腾讯云 EdgeOne 等任意镜像站），模块疏朗易扫
+    // 二维码默认指向永久不失效入口（若当前为腾讯云 3 小时带 token 临时域名则回退永久 GitHub Pages，避免朋友隔天扫码 401）
+    const isTempEdgeOne =
+      typeof window !== 'undefined' && /\.edgeone\.(run|dev)$/i.test(window.location.hostname)
     const baseEntry =
-      typeof window !== 'undefined' && /^https?:/i.test(window.location.origin)
+      typeof window !== 'undefined' && /^https?:/i.test(window.location.origin) && !isTempEdgeOne
         ? `${window.location.origin}${window.location.pathname}`
         : 'https://yangx2www-dot.github.io/christmas-tree/'
     const qrTarget = lang === 'en' ? `${baseEntry}?lang=en` : baseEntry
