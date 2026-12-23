@@ -341,11 +341,12 @@ export function SummitAndFinaleStage({
         setTreeSnapshotUrl('')
       }
     }
-    // 二维码指向简洁主入口（模块更疏朗、微信远距离一秒识别），按需动态加载 qrcode 库不占首屏体积
-    const qrTarget =
-      lang === 'en'
-        ? 'https://yangx2www-dot.github.io/christmas-tree/?lang=en'
+    // 二维码自动指向当前访问域名主入口（兼容 GitHub Pages / 腾讯云 EdgeOne 等任意镜像站），模块疏朗易扫
+    const baseEntry =
+      typeof window !== 'undefined' && /^https?:/i.test(window.location.origin)
+        ? `${window.location.origin}${window.location.pathname}`
         : 'https://yangx2www-dot.github.io/christmas-tree/'
+    const qrTarget = lang === 'en' ? `${baseEntry}?lang=en` : baseEntry
     void import('qrcode')
       .then(({ default: QRCode }) =>
         QRCode.toDataURL(qrTarget, {
