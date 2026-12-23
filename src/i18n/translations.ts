@@ -295,7 +295,9 @@ export interface UiCopy {
   welcome: {
     eyebrow: (host: string) => string
     teaser: (host: string) => string
+    tapSealHint: string
     openBtn: string
+    letterOpenedBadge: string
     nameLabel: string
     namePlaceholder: string
     startBtn: string
@@ -387,8 +389,14 @@ export interface UiCopy {
     matchedBadge: (count: number, total: number) => string
     fallbackTree: string
     cardTitle: (guest: string, host: string) => string
+    qrTitle: string
+    qrSub: string
     saveBtn: string
     savingBtn: string
+    longPressHint: string
+    longPressSub: string
+    directDownloadBtn: string
+    backToCardBtn: string
     copyBtn: string
     copiedBtn: string
     copyPrompt: string
@@ -413,8 +421,10 @@ export function getUiCopy(lang: Language): UiCopy {
       welcome: {
         eyebrow: (host) => `From ${host} · Winter 2026`,
         teaser: (host) =>
-          `${host} sealed a winter night letter for you. Break the golden wax seal to illuminate our flowing Christmas tree.`,
-        openBtn: 'Open Christmas Letter',
+          `${host} sealed a velvet winter letter for you. Tap the golden wax seal to illuminate our flowing 3D Christmas tree.`,
+        tapSealHint: 'Tap the golden wax seal to open ✦',
+        openBtn: 'Break Wax Seal & Open',
+        letterOpenedBadge: 'Wax Seal Opened · Winter Letter',
         nameLabel: 'What should we call you? (engraved on your starlight plaque)',
         namePlaceholder: 'Enter your name or nickname...',
         startBtn: 'Light Up My Tree',
@@ -527,8 +537,14 @@ export function getUiCopy(lang: Language): UiCopy {
         matchedBadge: (count, total) => `${count}/${total} In Sync`,
         fallbackTree: 'Starlight Christmas Tree Illuminated',
         cardTitle: (guest, host) => `${guest} & ${host} · Summit Keepsake`,
+        qrTitle: 'Scan to light up your tree',
+        qrSub: '3D Starlight Tree · 2026',
         saveBtn: 'Save Poster',
-        savingBtn: 'Saving…',
+        savingBtn: 'Generating…',
+        longPressHint: '✦ Poster Ready! Long-press image to save or share',
+        longPressSub: 'Works natively in WeChat & mobile album',
+        directDownloadBtn: 'Download PNG',
+        backToCardBtn: 'Back',
         copyBtn: 'Copy Share Link',
         copiedBtn: 'Link Copied',
         copyPrompt: 'Copy this link to share with friends:',
@@ -552,8 +568,10 @@ export function getUiCopy(lang: Language): UiCopy {
     welcome: {
       eyebrow: (host) => `From ${host} · Winter 2026`,
       teaser: (host) =>
-        `${host} 在雪夜里为你封存了一封圣诞来信，轻启金色火漆，点亮只属于我们的流光圣诞树。`,
-      openBtn: '轻启圣诞来信',
+        `${host} 在雪夜里为你封存了一封绯红丝绒来信，轻触金色火漆启封，点亮只属于我们的流光圣诞树。`,
+      tapSealHint: '轻触金色火漆印启封 ✦',
+      openBtn: '轻启金色火漆来信',
+      letterOpenedBadge: '火漆已启封 · 冬夜来信',
       nameLabel: '怎么称呼你？（将镌刻在你的圣诞树星光铭牌上）',
       namePlaceholder: '输入你的名字或昵称...',
       startBtn: '开始点亮我的圣诞树',
@@ -666,8 +684,14 @@ export function getUiCopy(lang: Language): UiCopy {
       matchedBadge: (count, total) => `同频星光 ${count}/${total}`,
       fallbackTree: '星光圣诞树已点亮',
       cardTitle: (guest, host) => `${guest} & ${host} 的树顶之约`,
+      qrTitle: '扫码点亮你的 2026 星光树',
+      qrSub: '长按识别 · 挂上你的圣诞愿望',
       saveBtn: '保存纪念海报',
-      savingBtn: '生成中…',
+      savingBtn: '生成高清图中…',
+      longPressHint: '✦ 高清海报已生成！长按图片保存相册或转发好友',
+      longPressSub: '完美适配微信长按保存与发送朋友圈',
+      directDownloadBtn: '直接下载原图',
+      backToCardBtn: '返回卡片',
       copyBtn: '复制分享链接',
       copiedBtn: '已复制链接',
       copyPrompt: '复制下面链接发给朋友：',

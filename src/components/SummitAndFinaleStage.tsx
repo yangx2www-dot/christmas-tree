@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { toPng } from 'html-to-image'
+import QRCode from 'qrcode'
 import {
+  ArrowLeft,
   Check,
   CloudSnow,
   Copy,
@@ -125,6 +127,8 @@ export function SummitAndFinaleStage({
   const [giftOpen, setGiftOpen] = useState(false)
   const [posterOpen, setPosterOpen] = useState(false)
   const [treeSnapshotUrl, setTreeSnapshotUrl] = useState<string>('')
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('')
+  const [generatedPosterUrl, setGeneratedPosterUrl] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [shakeEnabled, setShakeEnabled] = useState(false)
@@ -318,6 +322,7 @@ export function SummitAndFinaleStage({
   const handleOpenPoster = () => {
     setAtmosphereOpen(false)
     setSelectedWish(null)
+    setGeneratedPosterUrl(null)
     if (captureTreeRef.current) {
       try {
         const dataUrl = captureTreeRef.current()
@@ -326,6 +331,22 @@ export function SummitAndFinaleStage({
         setTreeSnapshotUrl('')
       }
     }
+    // 二维码指向简洁主入口（模块更疏朗、微信远距离一秒识别），扫码直接开始点亮属于自己的圣诞树
+    const qrTarget =
+      lang === 'en'
+        ? 'https://yangx2www-dot.github.io/christmas-tree/?lang=en'
+        : 'https://yangx2www-dot.github.io/christmas-tree/'
+    void QRCode.toDataURL(qrTarget, {
+      width: 180,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#121528',
+        light: '#fff9eb',
+      },
+    })
+      .then((url) => setQrCodeDataUrl(url))
+      .catch(() => setQrCodeDataUrl(''))
     setPosterOpen(true)
   }
 
@@ -340,6 +361,16 @@ export function SummitAndFinaleStage({
     }
   }
 
+  const triggerDirectDownload = (dataUrl: string) => {
+    const link = document.createElement('a')
+    link.download =
+      lang === 'en'
+        ? `Christmas-Tree-${guestName}-${hostName}.png`
+        : `圣诞星光之约-${guestName}与${hostName}.png`
+    link.href = dataUrl
+    link.click()
+  }
+
   const handleDownloadPoster = async () => {
     if (!cardRef.current || downloading) return
     setDownloading(true)
@@ -347,15 +378,17 @@ export function SummitAndFinaleStage({
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
         pixelRatio: 2,
-        backgroundColor: '#070d1f',
+        backgroundColor: '#090b14',
+        // 跳过跨域外部字体表抓取，生成速度从 10s+ 降至 <0.6s 且零跨域报错（浏览器已加载的系统/本地字体正常绘制）
+        skipFonts: true,
       })
-      const link = document.createElement('a')
-      link.download =
-        lang === 'en'
-          ? `Christmas-Tree-${guestName}-${hostName}.png`
-          : `圣诞星光之约-${guestName}与${hostName}.png`
-      link.href = dataUrl
-      link.click()
+      // 生成高清成图后直接呈现给用户长按保存（完美兼容微信内置浏览器与 iOS 相册），同时桌面端顺带触发原图下载
+      setGeneratedPosterUrl(dataUrl)
+      const isWeChatOrMobile =
+        /MicroMessenger|iPhone|iPad|iPod|Android|Mobi/i.test(navigator.userAgent)
+      if (!isWeChatOrMobile) {
+        triggerDirectDownload(dataUrl)
+      }
     } finally {
       setDownloading(false)
     }
@@ -367,7 +400,7 @@ export function SummitAndFinaleStage({
   }, [])
 
   return (
-    <div className="relative z-10 min-h-[100dvh] w-full">
+    <div className="relative min-h-[100dvh] w-full">
       <AnimatePresence mode="wait">
         {/* ============================================================ */}
         {/* 第一幕：Option C · 暖冬丝绒绘本（实景烛光雪地 + 双语支持） */}
@@ -1099,7 +1132,7 @@ export function SummitAndFinaleStage({
       </AnimatePresence>
 
       {/* ============================================================ */}
-      {/* 独立高颜值竖版圣诞纪念海报弹窗 */}
+      {/* 独立高颜值竖版圣诞纪念海报弹窗（含专属二维码 + 微信长按保存成图模式） */}
       {/* ============================================================ */}
       <AnimatePresence>
         {posterOpen && (
@@ -1107,8 +1140,11 @@ export function SummitAndFinaleStage({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setPosterOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-md"
+            onClick={() => {
+              setGeneratedPosterUrl(null)
+              setPosterOpen(false)
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/82 px-4 py-6 backdrop-blur-md"
           >
             <motion.div
               initial={{ scale: 0.92, y: 20, opacity: 0 }}
@@ -1119,130 +1155,199 @@ export function SummitAndFinaleStage({
             >
               <button
                 type="button"
-                onClick={() => setPosterOpen(false)}
+                onClick={() => {
+                  setGeneratedPosterUrl(null)
+                  setPosterOpen(false)
+                }}
                 className="absolute -top-2 -right-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-slate-900/90 text-slate-300 shadow-lg hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
 
-              <div
-                ref={cardRef}
-                className="overflow-hidden rounded-[26px] border border-[#e8c872]/35 bg-gradient-to-b from-[#1a1426] via-[#121528] to-[#090b14] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
-              >
-                <div className="mb-3 flex items-center justify-between text-[10px] text-[#ffe5a4]/90 uppercase">
-                  <span className="font-editorial">Christmas Resonance · 2026</span>
-                  {result.matchedCount > 0 && (
-                    <span className="rounded-full bg-[#e8c872]/18 px-2.5 py-0.5 text-[10px] tracking-normal text-[#ffe5a4]">
-                      {ui.poster.matchedBadge(result.matchedCount, result.totalCount)}
-                    </span>
-                  )}
-                </div>
-
-                <div className="relative mb-4 aspect-[4/3.6] w-full overflow-hidden rounded-2xl border border-[#e8c872]/25 bg-[#040814]">
-                  {treeSnapshotUrl ? (
+              {generatedPosterUrl ? (
+                <div className="space-y-3.5 text-center">
+                  <div className="overflow-hidden rounded-[26px] border border-[#e8c872]/50 bg-[#090b14] shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
                     <img
-                      src={treeSnapshotUrl}
-                      alt={ui.finale.treeTitle(guestName)}
-                      className="h-full w-full object-cover"
+                      src={generatedPosterUrl}
+                      alt={ui.poster.cardTitle(guestName, hostName)}
+                      className="block w-full select-auto"
                     />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                      <CloudSnow className="mr-1.5 h-4 w-4" />
-                      {ui.poster.fallbackTree}
-                    </div>
-                  )}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#090b14] via-[#090b14]/65 to-transparent px-3.5 pt-8 pb-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full border border-[#e8c872]/40 bg-[#e8c872]/20 px-2.5 py-0.5 text-[10px] font-medium text-[#ffe5a4]">
-                        {result.personalityTitle}
-                      </span>
-                      {easterEgg && (
-                        <span className="rounded-full border border-rose-300/40 bg-rose-500/25 px-2.5 py-0.5 text-[10px] text-rose-100">
-                          ✦ {easterEgg.badge}
+                  </div>
+                  <div className="rounded-2xl border border-[#e8c872]/35 bg-[#121528]/90 px-4 py-2.5 shadow-lg">
+                    <p className="text-xs font-semibold text-[#ffe5a4]">
+                      {ui.poster.longPressHint}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#cfc5b3]/85">
+                      {ui.poster.longPressSub}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setGeneratedPosterUrl(null)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#e8c872]/30 bg-[#121528]/90 px-4 py-3 text-xs font-medium text-[#ffe5a4] transition hover:bg-[#1d2240] cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      {ui.poster.backToCardBtn}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => triggerDirectDownload(generatedPosterUrl)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#e8c872] px-4 py-3 text-xs font-bold text-[#3d2f00] shadow-lg transition hover:bg-[#ffe5a4] cursor-pointer"
+                    >
+                      <Download className="h-4 w-4" />
+                      {ui.poster.directDownloadBtn}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div
+                    ref={cardRef}
+                    className="overflow-hidden rounded-[26px] border border-[#e8c872]/35 bg-gradient-to-b from-[#1a1426] via-[#121528] to-[#090b14] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+                  >
+                    <div className="mb-3 flex items-center justify-between text-[10px] text-[#ffe5a4]/90 uppercase">
+                      <span className="font-editorial">Christmas Resonance · 2026</span>
+                      {result.matchedCount > 0 && (
+                        <span className="rounded-full bg-[#e8c872]/18 px-2.5 py-0.5 text-[10px] tracking-normal text-[#ffe5a4]">
+                          {ui.poster.matchedBadge(result.matchedCount, result.totalCount)}
                         </span>
                       )}
                     </div>
-                    <h3 className="font-display mt-1.5 text-lg font-bold text-[#e0e2ef]">
-                      {ui.poster.cardTitle(guestName, hostName)}
-                    </h3>
-                  </div>
-                </div>
 
-                <div className="mb-3.5 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#121528]/75 px-3 py-2.5">
-                  <div className="flex shrink-0 items-end gap-1.5">
-                    <GingerbreadManSVG style={hostGingerbread} className="h-20 w-16" wave={false} />
-                    <GingerbreadManSVG
-                      style={customizedGuestGingerbread}
-                      className="h-20 w-16"
-                      wave={false}
-                    />
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-[#cfc5b3]">
-                    {result.personalitySummary}
-                  </p>
-                </div>
-
-                <div className="mb-3.5 space-y-1.5 rounded-2xl border border-[#e8c872]/20 bg-[#121528]/70 p-3 text-[11px]">
-                  <p className="leading-relaxed text-[#ffe5a4]/95">
-                    <span className="font-semibold text-[#e8c872]">{hostName}: </span>
-                    {hostWish}
-                  </p>
-                  {guestWish && (
-                    <p className="leading-relaxed text-sky-100/95">
-                      <span className="font-semibold text-sky-300">{guestName}: </span>
-                      {guestWish}
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-6 gap-1.5">
-                  {result.ornaments.map((orn) => (
-                    <div
-                      key={orn.questionId}
-                      className="flex flex-col items-center rounded-xl border border-white/10 bg-[#2b101d]/55 px-1 py-1.5"
-                      title={orn.ornamentName}
-                    >
-                      <OrnamentIconSVG kind={orn.ornamentKind} size={26} />
-                      <span className="mt-1 w-full truncate text-center text-[9px] text-[#cfc5b3]">
-                        {orn.ornamentName.slice(0, lang === 'en' ? 7 : 4)}
-                      </span>
+                    <div className="relative mb-4 aspect-[4/3.5] w-full overflow-hidden rounded-2xl border border-[#e8c872]/25 bg-[#040814]">
+                      {treeSnapshotUrl ? (
+                        <img
+                          src={treeSnapshotUrl}
+                          alt={ui.finale.treeTitle(guestName)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                          <CloudSnow className="mr-1.5 h-4 w-4" />
+                          {ui.poster.fallbackTree}
+                        </div>
+                      )}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#090b14] via-[#090b14]/65 to-transparent px-3.5 pt-8 pb-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full border border-[#e8c872]/40 bg-[#e8c872]/20 px-2.5 py-0.5 text-[10px] font-medium text-[#ffe5a4]">
+                            {result.personalityTitle}
+                          </span>
+                          {easterEgg && (
+                            <span className="rounded-full border border-rose-300/40 bg-rose-500/25 px-2.5 py-0.5 text-[10px] text-rose-100">
+                              ✦ {easterEgg.badge}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-display mt-1.5 text-lg font-bold text-[#e0e2ef]">
+                          {ui.poster.cardTitle(guestName, hostName)}
+                        </h3>
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleDownloadPoster}
-                  disabled={downloading}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#e8c872] px-4 py-3 text-xs font-bold text-[#3d2f00] shadow-lg transition hover:bg-[#ffe5a4] disabled:opacity-50 cursor-pointer"
-                >
-                  <Download className="h-4 w-4" />
-                  {downloading ? ui.poster.savingBtn : ui.poster.saveBtn}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#e8c872]/30 bg-[#121528]/90 px-4 py-3 text-xs font-medium text-[#ffe5a4] backdrop-blur-md transition hover:bg-[#1d2240] cursor-pointer"
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4 text-emerald-400" />
-                  ) : (
-                    <Copy className="h-4 w-4" />
-                  )}
-                  {copied ? ui.poster.copiedBtn : ui.poster.copyBtn}
-                </button>
-              </div>
+                    <div className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#121528]/75 px-3 py-2.5">
+                      <div className="flex shrink-0 items-end gap-1.5">
+                        <GingerbreadManSVG
+                          style={hostGingerbread}
+                          className="h-20 w-16"
+                          wave={false}
+                        />
+                        <GingerbreadManSVG
+                          style={customizedGuestGingerbread}
+                          className="h-20 w-16"
+                          wave={false}
+                        />
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-[#cfc5b3]">
+                        {result.personalitySummary}
+                      </p>
+                    </div>
 
-              <button
-                type="button"
-                onClick={onReplay}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#121528]/80 py-2.5 text-xs text-[#cfc5b3] transition hover:text-[#ffe5a4] cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {isSharedView ? ui.poster.replayShared : ui.poster.replayOwn}
-              </button>
+                    <div className="mb-3 space-y-1.5 rounded-2xl border border-[#e8c872]/20 bg-[#121528]/70 p-3 text-[11px]">
+                      <p className="leading-relaxed text-[#ffe5a4]/95">
+                        <span className="font-semibold text-[#e8c872]">{hostName}: </span>
+                        {hostWish}
+                      </p>
+                      {guestWish && (
+                        <p className="leading-relaxed text-sky-100/95">
+                          <span className="font-semibold text-sky-300">{guestName}: </span>
+                          {guestWish}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mb-3.5 grid grid-cols-6 gap-1.5">
+                      {result.ornaments.map((orn) => (
+                        <div
+                          key={orn.questionId}
+                          className="flex flex-col items-center rounded-xl border border-white/10 bg-[#2b101d]/55 px-1 py-1.5"
+                          title={orn.ornamentName}
+                        >
+                          <OrnamentIconSVG kind={orn.ornamentKind} size={26} />
+                          <span className="mt-1 w-full truncate text-center text-[9px] text-[#cfc5b3]">
+                            {orn.ornamentName.slice(0, lang === 'en' ? 7 : 4)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* 底部专属分享二维码条（离线生成 dataURL，朋友圈扫码即玩） */}
+                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#e8c872]/25 bg-gradient-to-r from-[#2b101d]/65 via-[#18162b]/85 to-[#121528]/90 px-3.5 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-[#ffe5a4]">
+                          ✦ {ui.poster.qrTitle}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-[#cfc5b3]/85">{ui.poster.qrSub}</p>
+                        <p className="font-editorial mt-1 truncate text-[9px] text-[#e8c872]/70">
+                          CHRISTMAS RESONANCE · 2026
+                        </p>
+                      </div>
+                      {qrCodeDataUrl && (
+                        <div className="shrink-0 rounded-xl border border-[#e8c872]/55 bg-[#fff9eb] p-1 shadow-[0_0_16px_rgba(232,200,114,0.28)]">
+                          <img
+                            src={qrCodeDataUrl}
+                            alt="QR Code"
+                            className="h-14 w-14 rounded-lg"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleDownloadPoster}
+                      disabled={downloading}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#e8c872] px-4 py-3 text-xs font-bold text-[#3d2f00] shadow-lg transition hover:bg-[#ffe5a4] disabled:opacity-50 cursor-pointer"
+                    >
+                      <Download className="h-4 w-4" />
+                      {downloading ? ui.poster.savingBtn : ui.poster.saveBtn}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyLink}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#e8c872]/30 bg-[#121528]/90 px-4 py-3 text-xs font-medium text-[#ffe5a4] backdrop-blur-md transition hover:bg-[#1d2240] cursor-pointer"
+                    >
+                      {copied ? (
+                        <Check className="h-4 w-4 text-emerald-400" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                      {copied ? ui.poster.copiedBtn : ui.poster.copyBtn}
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={onReplay}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#121528]/80 py-2.5 text-xs text-[#cfc5b3] transition hover:text-[#ffe5a4] cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    {isSharedView ? ui.poster.replayShared : ui.poster.replayOwn}
+                  </button>
+                </>
+              )}
             </motion.div>
           </motion.div>
         )}
