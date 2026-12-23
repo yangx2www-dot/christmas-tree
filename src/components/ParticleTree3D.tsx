@@ -54,6 +54,10 @@ export interface ParticleTree3DProps {
   lang?: Language
   /** 手机端允许在 3D 画布区域纵向滑动翻页（避免 OrbitControls 锁死页面滚动） */
   allowPageScroll?: boolean
+  /** 递增时平滑将歪斜/缩放后的圣诞树视角一键回正居中 */
+  resetViewSignal?: number
+  /** 当用户拖歪或缩放视角偏离标准居中位时回调，便于显示「回正视角」按钮 */
+  onViewOffsetChange?: (isOffset: boolean) => void
   /** 当前聚焦选中的愿望星 ID */
   selectedWishId?: string | null
   /** 点击树上某颗愿望星时回调 */
@@ -654,6 +658,8 @@ export function ParticleTree3D({
   showBaubles = true,
   lang = 'zh',
   allowPageScroll = false,
+  resetViewSignal = 0,
+  onViewOffsetChange,
   selectedWishId = null,
   onSelectWish,
   onTouchNote,
@@ -674,6 +680,7 @@ export function ParticleTree3D({
   const showBaublesRef = useRef(showBaubles)
   const langRef = useRef<Language>(lang)
   const allowPageScrollRef = useRef(allowPageScroll)
+  const onViewOffsetChangeRef = useRef(onViewOffsetChange)
   const sharedWishesRef = useRef(sharedWishes)
   const selectedWishIdRef = useRef(selectedWishId)
   const onSelectWishRef = useRef(onSelectWish)
@@ -689,6 +696,7 @@ export function ParticleTree3D({
     null,
   )
   const focusWishRef = useRef<((wishId: string | null) => void) | null>(null)
+  const resetViewRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     paletteRef.current = palette
@@ -704,6 +712,7 @@ export function ParticleTree3D({
     showBaublesRef.current = showBaubles
     langRef.current = lang
     allowPageScrollRef.current = allowPageScroll
+    onViewOffsetChangeRef.current = onViewOffsetChange
     sharedWishesRef.current = sharedWishes
     selectedWishIdRef.current = selectedWishId
     onSelectWishRef.current = onSelectWish
@@ -742,6 +751,11 @@ export function ParticleTree3D({
     if (celebrateSignal <= 0) return
     triggerCelebrateRef.current?.()
   }, [celebrateSignal])
+
+  useEffect(() => {
+    if (resetViewSignal <= 0) return
+    resetViewRef.current?.()
+  }, [resetViewSignal])
 
   useEffect(() => {
     const container = containerRef.current
@@ -810,8 +824,11 @@ export function ParticleTree3D({
     controls.dampingFactor = 0.06
     controls.enablePan = false
     controls.enableZoom = !allowPageScrollRef.current
-    controls.minDistance = 8.0
-    controls.maxDistance = 28.0
+    controls.minDistance = 9.0
+    controls.maxDistance = 26.5
+    // 限制俯仰角范围，既可自由环视赏树，又不会把圣诞树拖翻或拖歪到失真角度
+    controls.minPolarAngle = Math.PI * 0.26
+    controls.maxPolarAngle = Math.PI * 0.62
     controls.target.set(0, fullViewRef.current ? 0.68 : 0.3, 0)
 
     // 关键兼容修复：在答题选挂件页的移动端，OrbitControls 默认会写入 touch-action: none 并拦截触摸，
@@ -1280,8 +1297,8 @@ export function ParticleTree3D({
         const y = TREE_BOTTOM_Y + clampedNormY * TREE_HEIGHT
         const radius =
           treeRadiusAtHeight(clampedNormY) +
-          (isOrbOnly ? 0.72 : 1.08) +
-          (idx % 2) * (isOrbOnly ? 0.28 : 0.42)
+          (isOrbOnly ? 0.82 : 1.24) +
+          (idx % 2) * (isOrbOnly ? 0.25 : 0.36)
         const theta = idx * 2.3999632 + 0.35
 
         const starGroup = new THREE.Group()
@@ -1299,27 +1316,27 @@ export function ParticleTree3D({
           depthWrite: false,
         })
         const aura = new THREE.Sprite(auraMat)
-        const auraSz = isOrbOnly ? 1.05 : 1.75
+        const auraSz = isOrbOnly ? 0.78 : 1.18
         aura.scale.set(auraSz, auraSz, 1)
-        aura.position.y = isOrbOnly ? 0 : 0.12
+        aura.position.y = isOrbOnly ? 0 : 0.08
         starGroup.add(aura)
 
-        // 主体：完整水晶球挂牌 或 极简发光琉璃小球
+        // 主体：精致小巧版水晶挂牌 或 极简发光琉璃小光球（不遮挡圣诞树与 3D 挂件）
         const medallionTex = isOrbOnly
           ? createMinimalWishOrbTexture(wish)
           : createWishMedallionTexture(wish)
         const medallionMat = new THREE.SpriteMaterial({
           map: medallionTex,
           transparent: true,
-          opacity: 0.96,
+          opacity: 0.94,
           depthWrite: false,
         })
         const medallion = new THREE.Sprite(medallionMat)
         if (isOrbOnly) {
-          const orbSz = wish.isOwn ? 0.82 : 0.68
+          const orbSz = wish.isOwn ? 0.56 : 0.46
           medallion.scale.set(orbSz, orbSz, 1)
         } else {
-          const medW = wish.isOwn ? 1.48 : 1.28
+          const medW = wish.isOwn ? 0.96 : 0.82
           medallion.scale.set(medW, medW * 1.25, 1)
         }
         starGroup.add(medallion)
@@ -1347,6 +1364,21 @@ export function ParticleTree3D({
     let focusCameraGoal: THREE.Vector3 | null = null
     let focusTargetGoal: THREE.Vector3 | null = null
     let focusFramesLeft = 0
+    let lastReportedOffset = false
+
+    const heroCameraPos = () =>
+      explodedRef.current
+        ? new THREE.Vector3(0, 2.4, isMobile ? 25.5 : 22.6)
+        : new THREE.Vector3(0, 1.45, fullViewZ)
+    const heroTargetPos = () =>
+      explodedRef.current ? new THREE.Vector3(0, 0.4, 0) : new THREE.Vector3(0, 0.68, 0)
+
+    const resetCameraUpright = () => {
+      focusCameraGoal = heroCameraPos()
+      focusTargetGoal = heroTargetPos()
+      focusFramesLeft = 56
+    }
+    resetViewRef.current = resetCameraUpright
 
     focusWishRef.current = (wishId: string | null) => {
       if (!wishId) {
@@ -1546,6 +1578,7 @@ export function ParticleTree3D({
     const localHit = new THREE.Vector3()
 
     let pointerDownPos: { x: number; y: number; time: number } | null = null
+    let lastQuickTapAt = 0
     let hoverTargetStrength = 0
     let lastTrailAt = 0
 
@@ -1606,6 +1639,15 @@ export function ParticleTree3D({
       pointerDownPos = null
 
       if (!interactiveRef.current || Math.hypot(dx, dy) > 11 || elapsed > 360) return
+
+      // 双击树身 / 空白处：平滑一键回正圣诞树居中直立视角
+      const tapNow = performance.now()
+      if (fullViewRef.current && tapNow - lastQuickTapAt < 320) {
+        lastQuickTapAt = 0
+        resetCameraUpright()
+        return
+      }
+      lastQuickTapAt = tapNow
 
       updateNdc(e.clientX, e.clientY)
       raycaster.setFromCamera(pointerNdc, camera)
@@ -1899,6 +1941,35 @@ export function ParticleTree3D({
           controls.update()
         } else {
           camera.lookAt(controls.target)
+        }
+
+        // 检测视角是否被拖歪或缩放偏离标准居中位（用于自动浮现「回正视角」按钮）
+        if (onViewOffsetChangeRef.current && fullViewRef.current && focusFramesLeft === 0) {
+          const hPos = heroCameraPos()
+          const hTarget = heroTargetPos()
+          const heroDist = hPos.distanceTo(hTarget)
+          const curDist = camera.position.distanceTo(controls.target)
+          const heroPolar = Math.acos(
+            THREE.MathUtils.clamp((hPos.y - hTarget.y) / Math.max(0.01, heroDist), -1, 1),
+          )
+          const curPolar = Math.acos(
+            THREE.MathUtils.clamp(
+              (camera.position.y - controls.target.y) / Math.max(0.01, curDist),
+              -1,
+              1,
+            ),
+          )
+          const isOffset =
+            Math.abs(curPolar - heroPolar) > 0.085 ||
+            Math.abs(curDist - heroDist) > 1.35 ||
+            controls.target.distanceTo(hTarget) > 0.28
+          if (isOffset !== lastReportedOffset) {
+            lastReportedOffset = isOffset
+            onViewOffsetChangeRef.current(isOffset)
+          }
+        } else if (focusFramesLeft > 0 && lastReportedOffset) {
+          lastReportedOffset = false
+          onViewOffsetChangeRef.current?.(false)
         }
       }
       prevFullView = fullViewRef.current

@@ -347,6 +347,7 @@ export interface UiCopy {
   finale: {
     treeTitle: (guest: string) => string
     sharedCountPill: (count: number) => string
+    sharedHiddenPill: (count: number) => string
     defaultHint: string
     zodiacOnHint: string
     zodiacOffHint: string
@@ -354,6 +355,8 @@ export interface UiCopy {
     shakeEnabledHint: string
     sharedOnHint: (count: number) => string
     sharedOffHint: string
+    resetViewBtn: string
+    resetViewHint: string
     deletedHint: string
     myStarBadge: string
     likedBtn: string
@@ -370,6 +373,7 @@ export interface UiCopy {
     snowGentle: string
     snowBlizzard: string
     wishStyleLabel: string
+    wishHidden: string
     wishMedallion: string
     wishOrb: string
     baublesLabel: string
@@ -489,14 +493,17 @@ export function getUiCopy(lang: Language): UiCopy {
       },
       finale: {
         treeTitle: (guest) => `${guest}’s Starlight Tree`,
-        sharedCountPill: (count) => `${count} shared wish stars orbiting · Tap to peek`,
-        defaultHint: 'Swipe tree to stir starlight · Tap for neon waves · Tap orbiting charms for wishes',
+        sharedCountPill: (count) => `${count} shared wish stars · Tap to peek`,
+        sharedHiddenPill: (count) => `${count} friends’ wishes tucked away · Tap to peek`,
+        defaultHint: 'Drag to orbit · Double-tap or click Reset to level upright',
         zodiacOnHint: '♈ Morphed into the 360° 12-Zodiac Celestial Dome—drag to find your sign',
         zodiacOffHint: '🎄 Starlight gathered back into your Christmas tree',
         celebrationHint: '✨ Aurora wave cascade & winter snowfall activated!',
         shakeEnabledHint: '✨ Shake-to-celebrate enabled—shake your phone for aurora waves!',
-        sharedOnHint: (count) => `✨ Shared sky ON (${count} wish stars—tap any to read)`,
-        sharedOffHint: '🎄 Solo tranquil mode (viewing only your tree)',
+        sharedOnHint: (count) => `✨ Showing ${count} shared wish stars (tap again to hide)`,
+        sharedOffHint: '🎄 Shared wishes hidden — enjoying your pure Christmas tree',
+        resetViewBtn: 'Reset Upright',
+        resetViewHint: '✦ View smoothly leveled back upright',
         deletedHint: 'Wish hidden from the shared sky',
         myStarBadge: 'My Star',
         likedBtn: 'Starlight Sent',
@@ -517,9 +524,10 @@ export function getUiCopy(lang: Language): UiCopy {
         snowLabel: 'Snowfall',
         snowGentle: 'Gentle',
         snowBlizzard: 'Blizzard',
-        wishStyleLabel: 'Wish Charms',
-        wishMedallion: 'Medallion',
-        wishOrb: 'Minimal Orb',
+        wishStyleLabel: 'Friends’ Wishes',
+        wishHidden: 'Hidden',
+        wishMedallion: 'Charms',
+        wishOrb: 'Tiny Orbs',
         baublesLabel: '3D Baubles',
         showText: 'Show',
         hideText: 'Hide',
@@ -528,8 +536,8 @@ export function getUiCopy(lang: Language): UiCopy {
         dockZodiac: '12 Zodiac',
         dockTree: 'Form Tree',
         dockAtmosphere: 'Mood',
-        dockShared: 'Shared',
-        dockSolo: 'Solo',
+        dockShared: 'Hide Wishes',
+        dockSolo: 'Wishes',
         dockGift: 'Gift',
         dockPoster: 'Poster',
       },
@@ -636,14 +644,17 @@ export function getUiCopy(lang: Language): UiCopy {
     },
     finale: {
       treeTitle: (guest) => `${guest} 的星光圣诞树`,
-      sharedCountPill: (count) => `树周悬浮着 ${count} 颗共享愿望星 · 点我偷看一颗`,
-      defaultHint: '指尖滑过树身唤醒流光 · 点击激起霓虹光浪 · 点树周星星看好友愿望',
+      sharedCountPill: (count) => `树周悬浮着 ${count} 颗好友愿望星 · 点我偷看`,
+      sharedHiddenPill: (count) => `已隐藏 ${count} 颗好友愿望星 · 点我偷看一颗`,
+      defaultHint: '拖动 360° 赏树 · 歪了可点「回正视角」或双击树身一键摆正',
       zodiacOnHint: '♈ 粒子已化作 360° 十二星座星穹，拖动旋转寻找你的星座',
       zodiacOffHint: '🎄 十二星座星光已重新聚拢为你的圣诞树',
       celebrationHint: '✨ 极光流光浪潮与浪漫飞雪已点亮！',
       shakeEnabledHint: '✨ 摇一摇彩蛋已开启，摇晃手机召唤极光流光！',
-      sharedOnHint: (count) => `✨ 已开启共享星空（共 ${count} 颗愿望星，点击可查看）`,
-      sharedOffHint: '🎄 已切换为静谧独享模式（只看你的树）',
+      sharedOnHint: (count) => `✨ 已显示 ${count} 颗好友愿望星（再点一次可隐藏）`,
+      sharedOffHint: '🎄 已隐藏所有好友愿望，静享你的纯净圣诞树',
+      resetViewBtn: '回正视角',
+      resetViewHint: '✦ 圣诞树已平滑回正居中',
       deletedHint: '已从共享星空隐藏该愿望',
       myStarBadge: '我的星',
       likedBtn: '已送星光',
@@ -664,9 +675,10 @@ export function getUiCopy(lang: Language): UiCopy {
       snowLabel: '雪夜风雪',
       snowGentle: '温柔雪',
       snowBlizzard: '暴雪夜',
-      wishStyleLabel: '愿望星样式',
-      wishMedallion: '水晶挂牌',
-      wishOrb: '极简小球',
+      wishStyleLabel: '好友愿望星',
+      wishHidden: '隐藏',
+      wishMedallion: '挂牌',
+      wishOrb: '小光球',
       baublesLabel: '树身彩球',
       showText: '显示',
       hideText: '隐藏',
@@ -675,8 +687,8 @@ export function getUiCopy(lang: Language): UiCopy {
       dockZodiac: '十二星座',
       dockTree: '聚拢成树',
       dockAtmosphere: '氛围',
-      dockShared: '共享星',
-      dockSolo: '独享',
+      dockShared: '隐藏愿望',
+      dockSolo: '愿望星',
       dockGift: '礼盒',
       dockPoster: '纪念卡',
     },

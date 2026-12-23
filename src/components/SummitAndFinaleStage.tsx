@@ -5,8 +5,10 @@ import {
   ArrowLeft,
   Check,
   CloudSnow,
+  Compass,
   Copy,
   Download,
+  EyeOff,
   Flame,
   Gift,
   Heart,
@@ -114,14 +116,16 @@ export function SummitAndFinaleStage({
   const [atmosphereOpen, setAtmosphereOpen] = useState(false)
   const [hintBanner, setHintBanner] = useState<string | null>(() => getUiCopy(lang).finale.defaultHint)
 
-  // 多人共创共享愿望星状态
+  // 多人共创共享愿望星状态（默认隐藏，保持圣诞树纯粹唯美；可随时一键开启小光球或精致挂牌）
   const [sharedWishes, setSharedWishes] = useState<SharedWish[]>([])
-  const [showSharedWishes, setShowSharedWishes] = useState(true)
-  const [wishDisplayStyle, setWishDisplayStyle] = useState<WishDisplayStyle>('medallion')
+  const [showSharedWishes, setShowSharedWishes] = useState(false)
+  const [wishDisplayStyle, setWishDisplayStyle] = useState<WishDisplayStyle>('orb')
   const [showBaubles, setShowBaubles] = useState(true)
   const [selectedWish, setSelectedWish] = useState<SharedWish | null>(null)
   const [likedIds, setLikedIds] = useState<Set<string>>(() => getLikedWishIds())
   const [adminSecret] = useState<string | null>(() => getAdminSecretFromUrl())
+  const [resetViewSignal, setResetViewSignal] = useState(0)
+  const [isViewOffset, setIsViewOffset] = useState(false)
 
   // 弹窗与海报状态
   const [giftOpen, setGiftOpen] = useState(false)
@@ -318,6 +322,14 @@ export function SummitAndFinaleStage({
       setHintBanner(ui.finale.deletedHint)
     }
   }
+
+  const handleResetView = useCallback(() => {
+    audioManager.unlock()
+    setSelectedWish(null)
+    setResetViewSignal((s) => s + 1)
+    setIsViewOffset(false)
+    setHintBanner(getUiCopy(lang).finale.resetViewHint)
+  }, [lang])
 
   const handleOpenPoster = () => {
     setAtmosphereOpen(false)
@@ -706,6 +718,8 @@ export function SummitAndFinaleStage({
               wishDisplayStyle={wishDisplayStyle}
               showBaubles={showBaubles}
               lang={lang}
+              resetViewSignal={resetViewSignal}
+              onViewOffsetChange={setIsViewOffset}
               selectedWishId={selectedWish?.id ?? null}
               onSelectWish={handleSelectWish}
               onTouchNote={handleTouchNote}
@@ -734,10 +748,36 @@ export function SummitAndFinaleStage({
                   className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#e8c872]/35 bg-[#121528]/65 px-3 py-1 text-[11px] text-[#ffe5a4] shadow-md backdrop-blur-md transition hover:border-[#e8c872]/65 hover:bg-[#1a1f3a]/85 cursor-pointer"
                 >
                   <Sparkles className="h-3 w-3 text-[#e8c872]" />
-                  <span>{ui.finale.sharedCountPill(sharedWishes.length)}</span>
+                  <span>
+                    {showSharedWishes
+                      ? ui.finale.sharedCountPill(sharedWishes.length)
+                      : ui.finale.sharedHiddenPill(sharedWishes.length)}
+                  </span>
                 </button>
               )}
             </div>
+
+            {/* 拖动或缩放导致圣诞树偏歪时，自动浮现「回正视角」悬浮按钮 */}
+            <AnimatePresence>
+              {isViewOffset && !atmosphereOpen && !selectedWish && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10, scale: 0.92 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.92 }}
+                  transition={{ duration: 0.22 }}
+                  className="fixed right-4 bottom-24 z-30 sm:right-6"
+                >
+                  <button
+                    type="button"
+                    onClick={handleResetView}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c872]/55 bg-[#121528]/88 px-3.5 py-2 text-xs font-semibold text-[#ffe5a4] shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-xl transition hover:border-[#ffe5a4] hover:bg-[#1d2240] active:scale-95 cursor-pointer"
+                  >
+                    <Compass className="h-3.5 w-3.5 text-[#e8c872]" />
+                    <span>{ui.finale.resetViewBtn}</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* 轻柔悬浮操作提示胶囊 */}
             <AnimatePresence>
@@ -953,8 +993,8 @@ export function SummitAndFinaleStage({
                     </div>
                   </div>
 
-                  {/* 愿望星外观 + 树身 3D 彩球开关 */}
-                  <div className="grid grid-cols-2 gap-2.5">
+                  {/* 好友愿望星显示模式（支持彻底隐藏 / 极简小光球 / 精致水晶挂牌）+ 树身彩球开关 */}
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <span className="text-[11px] text-[#cfc5b3]">
                         {ui.finale.wishStyleLabel}
@@ -963,16 +1003,16 @@ export function SummitAndFinaleStage({
                         <button
                           type="button"
                           onClick={() => {
-                            setShowSharedWishes(true)
-                            setWishDisplayStyle('medallion')
+                            setShowSharedWishes(false)
+                            setSelectedWish(null)
                           }}
                           className={`flex-1 rounded-lg py-1.5 text-[11px] transition cursor-pointer ${
-                            wishDisplayStyle === 'medallion'
+                            !showSharedWishes
                               ? 'bg-[#e8c872] font-semibold text-[#3d2f00]'
                               : 'text-slate-300'
                           }`}
                         >
-                          {ui.finale.wishMedallion}
+                          {ui.finale.wishHidden}
                         </button>
                         <button
                           type="button"
@@ -981,12 +1021,26 @@ export function SummitAndFinaleStage({
                             setWishDisplayStyle('orb')
                           }}
                           className={`flex-1 rounded-lg py-1.5 text-[11px] transition cursor-pointer ${
-                            wishDisplayStyle === 'orb'
+                            showSharedWishes && wishDisplayStyle === 'orb'
                               ? 'bg-[#e8c872] font-semibold text-[#3d2f00]'
                               : 'text-slate-300'
                           }`}
                         >
                           {ui.finale.wishOrb}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowSharedWishes(true)
+                            setWishDisplayStyle('medallion')
+                          }}
+                          className={`flex-1 rounded-lg py-1.5 text-[11px] transition cursor-pointer ${
+                            showSharedWishes && wishDisplayStyle === 'medallion'
+                              ? 'bg-[#e8c872] font-semibold text-[#3d2f00]'
+                              : 'text-slate-300'
+                          }`}
+                        >
+                          {ui.finale.wishMedallion}
                         </button>
                       </div>
                     </div>
@@ -1020,7 +1074,7 @@ export function SummitAndFinaleStage({
                     </div>
                   </div>
 
-                  {/* 庆典流光浪潮 & 手机摇一摇授权 */}
+                  {/* 庆典流光浪潮 + 一键回正视角 + 手机摇一摇授权 */}
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     <button
                       type="button"
@@ -1032,6 +1086,18 @@ export function SummitAndFinaleStage({
                     >
                       <Flame className="h-3.5 w-3.5" />
                       {ui.finale.celebrateBtn}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleResetView()
+                        setAtmosphereOpen(false)
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#e8c872]/35 bg-[#1d2240]/85 px-3 py-2 text-xs font-medium text-[#ffe5a4] transition hover:bg-[#272e54] cursor-pointer"
+                    >
+                      <Compass className="h-3.5 w-3.5 text-[#e8c872]" />
+                      {ui.finale.resetViewBtn}
                     </button>
 
                     {needsIosMotionPerm && (
@@ -1096,13 +1162,15 @@ export function SummitAndFinaleStage({
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition cursor-pointer sm:px-3.5 ${
                     showSharedWishes
                       ? 'bg-sky-400/20 text-sky-200'
-                      : 'text-slate-400 hover:bg-white/10 hover:text-slate-200'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  <Star className={`h-3.5 w-3.5 ${showSharedWishes ? 'fill-sky-300/60' : ''}`} />
-                  <span className="hidden xs:inline sm:inline">
-                    {showSharedWishes ? ui.finale.dockShared : ui.finale.dockSolo}
-                  </span>
+                  {showSharedWishes ? (
+                    <EyeOff className="h-3.5 w-3.5 text-sky-300" />
+                  ) : (
+                    <Star className="h-3.5 w-3.5 text-[#e8c872]" />
+                  )}
+                  <span>{showSharedWishes ? ui.finale.dockShared : ui.finale.dockSolo}</span>
                 </button>
 
                 <button
