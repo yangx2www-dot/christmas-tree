@@ -12,7 +12,7 @@ const SEED_WISHES: SharedWish[] = [
   {
     id: 'seed-yang',
     guestName: 'Yang',
-    wish: '希望新的一年，我们都平安喜乐、眼里有光，常在热闹与温暖里重逢！',
+    wish: '愿明年我们都少走些弯路，天冷时有热汤喝，想见的人坐几站车就能见到。',
     palette: 'frost-silver',
     ornamentKind: 'compass-star',
     ornamentName: '旷野指南针星',

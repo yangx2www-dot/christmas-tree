@@ -2,16 +2,16 @@ import type { ChristmasSiteConfig } from '../types/christmas'
 
 /**
  * 🎄 六层圣诞爬树核心配置
- * 6 层 × 4 选项 = 24 个严格一一对应的心理投射与专属精致挂件
+ * 6 层 × 4 选项 = 24 枚专属典藏挂件与走心冬夜随笔
  */
 export const christmasConfig: ChristmasSiteConfig = {
   hostName: 'Yang',
-  welcomeTitle: '爬上这棵圣诞树，我在顶端等你',
+  welcomeTitle: '今晚下雪，我们在树顶见',
   welcomeLetter:
-    '今年的圣诞节，我想送你一棵只属于你的 6 层圣诞树。站在树下抬头看，每往上爬一层，凭直觉做一个关于圣诞的小选择——树枝上就会挂起一枚专属于你的精致挂件。我在树顶的星光旁等你上来，一起把愿望交给圣诞老人！',
-  hostWish: '希望新的一年，我们都平安喜乐、眼里有光，常在热闹与温暖里重逢！',
+    '一年快走完了，总想在十二月底给你留点什么。这棵树有六层，每往上走一层，按第一反应挑一个你偏爱的冬夜画面，树枝就会替你挂上一枚挂件。不用想太久，我在树顶的星星旁边等你。',
+  hostWish: '愿明年我们都少走些弯路，天冷时有热汤喝，想见的人坐几站车就能见到。',
   defaultGiftMessage:
-    '愿今晚漫天飞雪与金色星尘，替我把所有的好运和温柔都送到你身边。圣诞快乐，永远开心自在！',
+    '谢谢你今年也在我的生活里。日子有时候很赶，但想到还有你这样能随时说上话的朋友，冬天就没那么难熬。圣诞快乐，今晚早点休息。',
   bgmUrl: './music/christmas.mp3',
 
   hostAnswers: {
@@ -27,14 +27,14 @@ export const christmasConfig: ChristmasSiteConfig = {
     {
       id: 'l1',
       layerNumber: 1,
-      layerTitle: '第一层 · 树根的底色',
-      question: '平安夜推开窗，你第一眼最希望看见哪种颜色的圣诞夜空？',
-      subtitle: '你对色彩的直觉，将决定整棵圣诞树的底色与你的冬日气质',
+      layerTitle: '第一层 · 窗外的第一眼夜色',
+      question: '平安夜推开窗，你希望今晚的天空是什么颜色？',
+      subtitle: '先挑一片你愿意多看两眼的夜色，它会染上整棵树的底色',
       options: [
         {
           id: 'l1_a',
-          text: '暖橘与焦糖金色——像炉火映在雪地上，热烈又踏实',
-          psychologyHint: '外向热忱的“暖阳型”：你总能用真诚和行动力点亮身边的人',
+          text: '暖橘带一点焦糖金，像老房子窗格里透出来的炉火，照在雪地上很踏实',
+          psychologyHint: '你习惯把温度留在手边。哪怕只是顺手递过来的一句关心，也能让身边的人心里稳下来。',
           ornamentName: '焦糖暖灯笼',
           ornamentKind: 'amber-lantern',
           color: '#fbbf24',
@@ -43,8 +43,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l1_b',
-          text: '清冽的冰川银蓝——像静谧的雪夜极光，通透又自由',
-          psychologyHint: '沉静敏锐的“星夜型”：你内心有自己的小宇宙，看世界温柔而清醒',
+          text: '清透的冰川银蓝，像午夜过后垂下来的极光，干净又开阔',
+          psychologyHint: '你的心里留着一块很安静的空地。很多喧闹进不去，反而让你看清自己真正想要什么。',
           ornamentName: '冰川极光水晶',
           ornamentKind: 'aurora-crystal',
           color: '#7dd3fc',
@@ -53,8 +53,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l1_c',
-          text: '浓郁的松林墨绿——像经典的圣诞老电影，沉稳而可靠',
-          psychologyHint: '重情念旧的“常青型”：你是大家眼中最靠谱的存在，珍惜每一份长久陪伴',
+          text: '深沉的松林墨绿，像胶片老电影里的冬夜，旧得很好看',
+          psychologyHint: '你偏爱经得起时间的东西。人也好，器物也好，陪得越久，在你眼里就越有分量。',
           ornamentName: '松林红金铃铛',
           ornamentKind: 'pine-bell',
           color: '#34d399',
@@ -63,8 +63,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l1_d',
-          text: '浪漫的晚霞粉紫——像糖果屋的霓虹初雪，奇幻又灵动',
-          psychologyHint: '浪漫好奇的“童话型”：你心里永远住着小孩，总能发现生活里的小惊喜',
+          text: '带一点晚霞余韵的粉紫，像糖果店门口刚亮起霓虹的初雪',
+          psychologyHint: '你对世界还留着一点天真的好奇。再寻常的街道，只要灯光刚好，你就能看出一点童话味。',
           ornamentName: '晚霞糖霜彩球',
           ornamentKind: 'frosting-bauble',
           color: '#f472b6',
@@ -76,14 +76,14 @@ export const christmasConfig: ChristmasSiteConfig = {
     {
       id: 'l2',
       layerNumber: 2,
-      layerTitle: '第二层 · 圣诞集市的气息',
-      question: '走进飘着雪的圣诞集市，哪种味道或声音最先留住你的脚步？',
-      subtitle: '感官的偏好，往往藏着你最容易被治愈的方式',
+      layerTitle: '第二层 · 集市里的驻足',
+      question: '走在飘雪的圣诞集市上，哪一种气息或声响最先让你慢下脚步？',
+      subtitle: '让你停下来的小东西，通常藏着你最容易被安抚的方式',
       options: [
         {
           id: 'l2_a',
-          text: '摊位上刚煮好的肉桂热红酒与烤棉花糖热可可的甜香',
-          psychologyHint: '感官治愈派：微小的烟火气和一杯热饮，就能把疲惫一扫而空',
+          text: '木头摊位前刚煮开的肉桂热红酒，旁边还有一杯烤棉花糖热可可',
+          psychologyHint: '一顿热饭，一杯烫手的可可，往往比大道理更能救你出低谷。你很懂得照顾当下的自己。',
           ornamentName: '棉花糖热可可杯',
           ornamentKind: 'cocoa-mug',
           color: '#f59e0b',
@@ -91,8 +91,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l2_b',
-          text: '角落里叮咚旋转的木质圣诞八音盒清脆旋律',
-          psychologyHint: '精神漫游者：旋律和仪式感最能触动你，习惯在细节里寻找浪漫',
+          text: '街角玻璃橱窗里，一座慢慢转动的木质八音盒漏出来的清脆琴音',
+          psychologyHint: '你容易被细小的美打动。一段旋律，一盏将熄未熄的灯，都能让你在原地多停半分钟。',
           ornamentName: '旋转木质八音盒',
           ornamentKind: 'music-box',
           color: '#60a5fa',
@@ -100,8 +100,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l2_c',
-          text: '唱诗班合唱着经典颂歌，人群一起欢呼倒数的热闹声浪',
-          psychologyHint: '欢聚共鸣者：你喜欢与大家共享喜悦，越热闹越觉得活着真好',
+          text: '广场中央唱诗班合着老歌，素不相识的人群挤在一起笑着倒数',
+          psychologyHint: '你喜欢和人分担喜悦。开心这件事放在人群里，听见别人也笑出声，才算真正落了地。',
           ornamentName: '颂歌冬青花环',
           ornamentKind: 'carol-wreath',
           color: '#f87171',
@@ -109,8 +109,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l2_d',
-          text: '挂满彩灯的姜饼屋小摊，老板正递来一根红白拐杖糖',
-          psychologyHint: '快乐收藏家：直接而明快的甜意，是你面对生活最可爱的武器',
+          text: '亮满小彩灯的姜饼摊前，摊主顺手递来的一根红白拐杖糖',
+          psychologyHint: '你喜欢直白、不绕弯子的好意。生活偶尔发苦的时候，你总能顺手给自己找一颗糖。',
           ornamentName: '红白拐杖糖',
           ornamentKind: 'candy-cane',
           color: '#fb7185',
@@ -121,14 +121,14 @@ export const christmasConfig: ChristmasSiteConfig = {
     {
       id: 'l3',
       layerNumber: 3,
-      layerTitle: '第三层 · 壁炉边的长袜',
-      question: '平安夜睡前把圣诞袜挂在床头，你潜意识里最希望早上摸到什么？',
-      subtitle: '内心最深处的渴望，会变成这一层的幸运挂件',
+      layerTitle: '第三层 · 床头挂起的长袜',
+      question: '睡前把圣诞袜挂在床头，你偷偷盼着天亮时摸到什么？',
+      subtitle: '心里真正念着的东西，会变成这一层的挂件',
       options: [
         {
           id: 'l3_a',
-          text: '一双厚实柔软、能陪你走过整个寒冬的红绒毛线袜',
-          psychologyHint: '踏实守护者：相比虚无缥缈的承诺，你更珍惜稳稳的、触手可及的陪伴',
+          text: '一双织得厚实松软的红毛线袜，足够陪你熬过整个一月',
+          psychologyHint: '你更信握在手里的实在。能陪你过完寻常寒冬的人，比任何漂亮的承诺都难得。',
           ornamentName: '暖绒圣诞袜',
           ornamentKind: 'knit-stocking',
           color: '#ef4444',
@@ -136,8 +136,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l3_b',
-          text: '一张印着未知雪国坐标的神秘车票，邀请你随时出发',
-          psychologyHint: '自由探索者：你向往远方与新鲜体验，不喜欢被一成不变的日常困住',
+          text: '一张印着陌生雪国站名的旧车票，随时可以拎包出发',
+          psychologyHint: '你心里一直留着一张往远方去的票根。日子过得太像重复播放时，你就想换一片风吹一吹。',
           ornamentName: '雪国列车车票',
           ornamentKind: 'snow-ticket',
           color: '#38bdf8',
@@ -145,8 +145,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l3_c',
-          text: '一封盖着金色火漆印、写满今年珍贵回忆的手写长信',
-          psychologyHint: '深情纪念派：对你而言，人与人之间留下的文字与心意比任何东西都贵重',
+          text: '一封盖着红金火漆的手写信，纸上记着今年几件快被忘掉的小事',
+          psychologyHint: '你珍藏别人花在你身上的时间。一张写满字迹的信纸，过很多年翻出来，依然有回音。',
           ornamentName: '金色火漆手写信',
           ornamentKind: 'wax-letter',
           color: '#fbbf24',
@@ -154,8 +154,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l3_d',
-          text: '一个摇起来叮当响、不知道里面装着啥的限量圣诞盲盒',
-          psychologyHint: '惊喜制造机：未知的小确幸总能让你眼里发光，天生带着乐观能量',
+          text: '一只摇起来叮当响、拆开前谁也猜不透的圣诞盲盒',
+          psychologyHint: '你喜欢生活留一点悬念。哪怕不知道下一秒会开出什么，你还是愿意满怀兴致地伸出手。',
           ornamentName: '圣诞惊喜盲盒',
           ornamentKind: 'mystery-box',
           color: '#f472b6',
@@ -166,14 +166,14 @@ export const christmasConfig: ChristmasSiteConfig = {
     {
       id: 'l4',
       layerNumber: 4,
-      layerTitle: '第四层 · 平安夜的微光',
-      question: '如果要在圣诞树枝上亲手点亮一盏小灯，你会把它挂在什么位置？',
-      subtitle: '挂灯的习惯，映照出你在关系里的位置',
+      layerTitle: '第四层 · 亲手挂起一盏灯',
+      question: '如果让你替这棵树挂上一盏小灯，你会把它放去哪里？',
+      subtitle: '你摆放微光的位置，往往像极了你在人群里的样子',
       options: [
         {
           id: 'l4_a',
-          text: '挂在最靠近树干中心的位置，稳稳地照亮整棵树',
-          psychologyHint: '核心凝聚力：你习惯成为团队或家里默默托底、给人安全感的那个人',
+          text: '藏进靠近树干的深处，稳稳地从里头把整棵树照亮',
+          psychologyHint: '在亲近的人眼里，你常常是那个不声不响托住局面的人。话不多，但有你在就安心。',
           ornamentName: '暖金松果灯',
           ornamentKind: 'hearth-pinecone',
           color: '#fcd34d',
@@ -181,8 +181,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l4_b',
-          text: '挂在迎风的树梢外侧，让路过窗外的人也能一眼看见',
-          psychologyHint: '善意传递者：你的温柔常常不经意地外溢，连陌生人都会被你暖到',
+          text: '挂在迎风的最外侧树梢，让路过窗外赶夜路的人也能看见',
+          psychologyHint: '你的善意很少设门槛。有时候你自己都没察觉，随手留的一点光，已经照到了别人心里。',
           ornamentName: '树梢星芒冰灯',
           ornamentKind: 'ice-starlight',
           color: '#93c5fd',
@@ -190,8 +190,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l4_c',
-          text: '和朋友挂的灯挨在一起，两盏灯靠得近近的才好看',
-          psychologyHint: '并肩同行派：对你来说，快乐一定要和重要的人分享才算完整',
+          text: '挨着朋友刚挂好的那一盏，两团光靠在一起才不孤单',
+          psychologyHint: '你相信好事情要两个人一起看才完整。并肩站着的时候，风好像都没那么冷了。',
           ornamentName: '并肩双生铃铛',
           ornamentKind: 'twin-bells',
           color: '#fda4af',
@@ -199,8 +199,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l4_d',
-          text: '找一个藏在枝叶后面、转个角度才会发现的秘密角落',
-          psychologyHint: '宝藏挖掘机：你喜欢留一点只属于自己和懂你之人的小秘密与默契',
+          text: '躲在松针背后不起眼的拐角，只有凑近、换个角度才会发现',
+          psychologyHint: '你习惯把最柔软的心思留给懂你的人。不用人人都看见，被对的人认出来就够了。',
           ornamentName: '棱镜万花筒球',
           ornamentKind: 'secret-prism',
           color: '#c084fc',
@@ -211,14 +211,14 @@ export const christmasConfig: ChristmasSiteConfig = {
     {
       id: 'l5',
       layerNumber: 5,
-      layerTitle: '第五层 · 雪夜定格瞬间',
-      question: '零点钟声敲响前的最后一分钟，如果用拍立得定格一个圣诞画面，你选？',
-      subtitle: '快门按下的瞬间，代表你最珍视的生活态度',
+      layerTitle: '第五层 · 零点前的拍立得',
+      question: '距离零点只剩一分钟，如果用拍立得留下一张相片，你拍什么？',
+      subtitle: '按下快门的这一秒，是你最想留住的冬天',
       options: [
         {
           id: 'l5_a',
-          text: '大家围在桌前碰杯大笑，镜头都有点糊的热闹瞬间',
-          psychologyHint: '当下主义者：完美不重要，此刻真实的笑声和温度才最无价',
+          text: '一屋子人围着桌子碰杯大笑，画面微微发糊，热气扑到镜头上',
+          psychologyHint: '你不在乎构图够不够规整。此刻真实的笑声和微醺的暖意，本身就是最好的底片。',
           ornamentName: '欢聚干杯挂坠',
           ornamentKind: 'party-clink',
           color: '#fb923c',
@@ -226,8 +226,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l5_b',
-          text: '雪花刚好落在树梢与窗台，安静得能听见落雪的声音',
-          psychologyHint: '诗意观察家：在喧嚣里也能保持内心的宁静，懂得欣赏留白之美',
+          text: '新雪落在窗台和松针尖上，整条街安静得能听见雪落的声音',
+          psychologyHint: '你有在喧闹里退回安静的本事。留一点白，听一会雪，心就会自己慢慢沉下来。',
           ornamentName: '落雪水晶球',
           ornamentKind: 'snow-globe',
           color: '#bae6fd',
@@ -235,8 +235,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l5_c',
-          text: '炉火旁两双毛线袜、两杯冒着热气的可可',
-          psychologyHint: '细腻陪伴者：偏爱细水长流、一对一的深度连接与安心感',
+          text: '壁炉旁并排放着两双毛线袜，茶几上两只可可杯正冒着白气',
+          psychologyHint: '比起盛大的聚会，你更偏爱一对一的慢聊。有人愿意安静听你说完废话，就是顶好的夜晚。',
           ornamentName: '炉火双烛台',
           ornamentKind: 'fireplace-candles',
           color: '#fde047',
@@ -244,8 +244,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l5_d',
-          text: '戴着夸张鹿角发箍对着镜头比耶的搞怪自拍',
-          psychologyHint: '气氛担当：有你在的地方永远不会冷场，总能把普通日子过出趣味',
+          text: '戴着夸张的毛绒鹿角发箍，对着镜头咧嘴比耶的搞怪自拍',
+          psychologyHint: '你很会给日子找乐子。有你在的场子很少冷下来，大家跟着你笑得没心没肺。',
           ornamentName: '俏皮鹿角发箍',
           ornamentKind: 'reindeer-antlers',
           color: '#f472b6',
@@ -256,14 +256,14 @@ export const christmasConfig: ChristmasSiteConfig = {
     {
       id: 'l6',
       layerNumber: 6,
-      layerTitle: '第六层 · 通往树顶的星阶',
-      question: '马上就要爬到树顶了！如果圣诞老人顺便帮你打包一份能量带进新的一年，你要？',
-      subtitle: '这是挂在树梢的最后一枚引路星，选完我们就到树顶汇合啦',
+      layerTitle: '第六层 · 送给明年的一样东西',
+      question: '快到树顶了。如果圣诞老人顺路替你打包一样东西带进明年，你拿哪件？',
+      subtitle: '挂上这最后一枚，我们就到树顶汇合',
       options: [
         {
           id: 'l6_a',
-          text: '“松弛与平安”——少一点内耗，每天都能睡个踏实的好觉',
-          psychologyHint: '内在自洽型：学会爱自己、守住内心的秩序，是你最清醒的智慧',
+          text: '“松弛与好梦”，少一点深夜反复琢磨，每天沾枕头就能睡踏实',
+          psychologyHint: '你开始更诚实地体谅自己。不再事事较劲，把心放宽一点，本身就是很难得的本事。',
           ornamentName: '松弛安眠金星',
           ornamentKind: 'peace-star',
           color: '#fde68a',
@@ -271,8 +271,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l6_b',
-          text: '“自由与旷野”——去更远的地方吹风，勇敢尝试没做过的事',
-          psychologyHint: '无畏漫游型：世界那么大，你的脚步和想象力从不甘心停在原地',
+          text: '“旷野与新风”，去没走过的城市吹吹风，试几件一直想做没做的事',
+          psychologyHint: '你不想把人生过成既定轨道。世界那么大，你的脚步和好奇心还想再往远处走一走。',
           ornamentName: '旷野指南针星',
           ornamentKind: 'compass-star',
           color: '#6ee7b7',
@@ -280,8 +280,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l6_c',
-          text: '“相聚与热烈”——重要的家人朋友都在身旁，日子越过越旺',
-          psychologyHint: '热忱守护型：爱与被爱就是你最大的底气，愿为你珍视的人奔赴山海',
+          text: '“重逢与烟火”，想见的人都在近处，日子一年比一年热气腾腾',
+          psychologyHint: '你最挂念的始终是人。家人平安，老友常聚，对你来说就是顶踏实的福气。',
           ornamentName: '热烈红金蝴蝶结',
           ornamentKind: 'reunion-bow',
           color: '#fb7185',
@@ -289,8 +289,8 @@ export const christmasConfig: ChristmasSiteConfig = {
         },
         {
           id: 'l6_d',
-          text: '“好运与奇遇”——拆开生活的盲盒，接住每一个意料之外的惊喜',
-          psychologyHint: '幸运魔法型：保持好奇与轻盈，好运自然会偏爱这样闪闪发光的你',
+          text: '“轻盈与奇遇”，接住那些计划之外的好消息和突然降临的小运气',
+          psychologyHint: '你带着一点轻快的底色往前走。保持松弛和好奇，很多好事情往往就撞了个满怀。',
           ornamentName: '奇遇四叶魔法星',
           ornamentKind: 'clover-magic-star',
           color: '#e879f9',
@@ -304,20 +304,20 @@ export const christmasConfig: ChristmasSiteConfig = {
     {
       key: 'mom',
       displayName: '妈妈',
-      badge: '最温暖的港湾',
-      secretMessage: '妈，谢谢你一年到头总是把家里照顾得这么暖。圣诞快乐，新的一年一定要少操心、多开心，身体健康最重要！',
+      badge: '最暖的灯',
+      secretMessage: '妈，这一年辛苦你操心家里大大小小的事。天冷了记得多穿点，别总舍不得开暖气。圣诞快乐，明年我多回家吃饭。',
     },
     {
       key: 'dad',
       displayName: '爸爸',
-      badge: '永远的靠山',
-      secretMessage: '爸，圣诞快乐！平时很少肉麻，但一直很感谢你的默默支持，记得注意休息，少熬夜～',
+      badge: '安静的靠山',
+      secretMessage: '爸，圣诞快乐。平时电话里很少说这些，但一直记得你帮我扛过的事。别熬夜，天冷出门戴好帽子。',
     },
     {
       key: 'bestie',
       displayName: '死党',
-      badge: '年度最佳损友',
-      secretMessage: '今年也辛苦啦，谢谢你一直都在！明年我们继续一起吃好吃的、去想去的地方，圣诞快乐！',
+      badge: '今年也在的你',
+      secretMessage: '谢谢你这一年听我讲了那么多废话。圣诞快乐，等忙完这阵约顿热腾腾的饭，明年继续一起晃荡。',
     },
   ],
 }

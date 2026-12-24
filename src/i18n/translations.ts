@@ -33,24 +33,24 @@ export function saveLanguage(lang: Language) {
 
 export const PERSONALITY_COPY_EN: Record<TreeTrait, { title: string; summary: string }> = {
   warmth: {
-    title: 'Hearth Glow · Warm Winter Beacon',
+    title: 'By the Hearth',
     summary:
-      'A glowing hearth lives inside your heart. With steady presence and quiet kindness, you turn even the coldest winter nights soft and warm.',
+      'People exhale around you. While everyone else rushes past December, you remember to put the kettle on and let the cold room warm up.',
   },
   dreamy: {
-    title: 'Aurora Night · Free Snowland Wanderer',
+    title: 'Snow-Night Wanderer',
     summary:
-      'Clear-eyed, romantic, and sensitive to small wonders—you hold a sparkling universe within and bring gentle magic wherever you roam.',
+      'You keep a small margin at the edge of crowded rooms. Faint light, winter wind, and late skies stay with you long after others walk past.',
   },
   classic: {
-    title: 'Evergreen Pine · Keeper of Cherished Bonds',
+    title: 'Keeper of the Lamp',
     summary:
-      'Steadfast and deeply loyal, you treasure lasting companionship. To you, the greatest Christmas miracle is having the people you love right beside you.',
+      'You care little for grand speeches, yet you remember every person who stayed. Familiar faces across a dinner table mean more to you than any spectacle.',
   },
   playful: {
-    title: 'Frosted Fairytale · Spark of Wonder',
+    title: 'Pockets Full of Sparks',
     summary:
-      'A curious child still lives in your heart, turning ordinary days into whimsical adventures. Winter is never dull whenever you are around.',
+      'An ordinary Tuesday turns lighter in your hands. Waiting for a late bus in the snow becomes a story worth keeping when you are around.',
   },
 }
 
@@ -64,163 +64,163 @@ const EN_LAYERS: Record<
   }
 > = {
   l1: {
-    layerTitle: 'Layer 1 · Roots of the Night Sky',
-    question: 'On Christmas Eve, you open the window—what color of winter sky do you hope to see first?',
-    subtitle: 'Your color intuition sets the glowing aura of your tree and winter spirit',
+    layerTitle: 'Layer 1 · First Glance Outside',
+    question: 'You open the window on Christmas Eve. What color do you hope the sky is?',
+    subtitle: 'Pick the winter sky you want to linger over. It sets the glow of your tree.',
     options: {
       l1_a: {
-        text: 'Warm amber & caramel gold — like hearth fire reflected on fresh snow, vivid and grounding',
-        psychologyHint: 'Radiant Hearth Soul: Your sincerity and warmth effortlessly brighten everyone around you.',
+        text: 'Warm amber and caramel gold, like firelight spilling from old windowpanes onto fresh snow',
+        psychologyHint: 'You keep warmth close at hand. Even a passing word from you helps the people nearby settle down.',
         ornamentName: 'Caramel Lantern',
       },
       l1_b: {
-        text: 'Crisp glacier silver-blue — like quiet arctic aurora over snow, luminous and free',
-        psychologyHint: 'Starlight Thinker: You carry a quiet universe inside, seeing the world with clarity and grace.',
+        text: 'Clear glacier silver-blue, like midnight aurora hanging low over a wide field',
+        psychologyHint: 'You guard a calm corner inside yourself. Noise stays outside, leaving room to see what you want.',
         ornamentName: 'Aurora Crystal',
       },
       l1_c: {
-        text: 'Deep evergreen forest — like a timeless classic Christmas film, calm and dependable',
-        psychologyHint: 'Evergreen Guardian: Reliable and heartfelt, you cherish every enduring bond.',
+        text: 'Deep evergreen pine, like a winter night shot on old film, weathered and steady',
+        psychologyHint: 'You trust things that last. People and keepsakes alike grow dearer to you with time.',
         ornamentName: 'Pine Bell',
       },
       l1_d: {
-        text: 'Dreamy twilight rose-violet — like neon snowfall over a candy house, whimsical and alive',
-        psychologyHint: 'Fairytale Dreamer: You keep a childlike wonder alive and spot magic in everyday moments.',
+        text: 'Twilight rose and violet, like first snow catching neon light outside a corner sweetshop',
+        psychologyHint: 'You kept a piece of childhood curiosity. Under the right streetlamp, even a plain block looks like a story.',
         ornamentName: 'Frosted Bauble',
       },
     },
   },
   l2: {
-    layerTitle: 'Layer 2 · Scents of the Winter Market',
-    question: 'Stepping into a snowy Christmas market, what scent or sound stops you in your tracks first?',
-    subtitle: 'What delights your senses reveals how your heart heals best',
+    layerTitle: 'Layer 2 · A Pause at the Market',
+    question: 'Walking through a snowy Christmas market, what makes you slow down first?',
+    subtitle: 'What catches your attention reveals how you rest best',
     options: {
       l2_a: {
-        text: 'Freshly mulled cinnamon wine and toasted-marshmallow hot cocoa steaming at a wooden stall',
-        psychologyHint: 'Sensory Healer: Simple warmth and a cozy cup can melt away any weariness.',
+        text: 'Steaming mulled cinnamon wine beside a hot cocoa topped with toasted marshmallows',
+        psychologyHint: 'A hot meal and a warm mug pull you out of a hard week faster than advice ever could.',
         ornamentName: 'Marshmallow Cocoa',
       },
       l2_b: {
-        text: 'The crystalline chime of a spinning wooden Christmas music box in a quiet corner',
-        psychologyHint: 'Poetic Soul: Melodies and small rituals move you deeply; you find romance in details.',
+        text: 'A turning wooden music box inside a corner shop window, chiming into the cold air',
+        psychologyHint: 'Small beauties stop you in your tracks. A tune or a dim window lamp can hold you for half a minute.',
         ornamentName: 'Wooden Music Box',
       },
       l2_c: {
-        text: 'A choir singing timeless carols while the cheerful crowd counts down together',
-        psychologyHint: 'Joyful Resonator: Shared laughter multiplies your happiness—you love celebrating together.',
+        text: 'A square full of strangers singing old carols and laughing through the countdown',
+        psychologyHint: 'Joy feels real to you when it travels across a crowd and comes back as laughter.',
         ornamentName: 'Carol Wreath',
       },
       l2_d: {
-        text: 'A fairy-lit gingerbread stall where the baker hands you a bright red-and-white candy cane',
-        psychologyHint: 'Collector of Sweet Moments: Pure, bright joy is your sweetest charm against life’s storms.',
+        text: 'A gingerbread stall strung with fairy lights, where the baker hands you a striped candy cane',
+        psychologyHint: 'You love plain, uncomplicated kindness. When days turn bitter, you know how to find something sweet.',
         ornamentName: 'Candy Cane',
       },
     },
   },
   l3: {
-    layerTitle: 'Layer 3 · Stockings by the Hearth',
-    question: 'Hanging your Christmas stocking on Christmas Eve, what do you secretly hope to find inside by morning?',
-    subtitle: 'Your deepest wish becomes the lucky charm hanging on this branch',
+    layerTitle: 'Layer 3 · Stocking by the Bed',
+    question: 'You hang a stocking before bed. What do you secretly hope to find at dawn?',
+    subtitle: 'What you reach for becomes the charm on this branch',
     options: {
       l3_a: {
-        text: 'A thick, plush crimson wool pair of socks to keep you cozy all winter long',
-        psychologyHint: 'Grounded Keeper: Over grand promises, you treasure steady, tangible care.',
+        text: 'A thick crimson pair of wool socks, warm enough to carry you through January',
+        psychologyHint: 'You trust what you can hold. Someone who stays through an ordinary winter matters more than loud promises.',
         ornamentName: 'Knit Stocking',
       },
       l3_b: {
-        text: 'A mysterious train ticket stamped with snowland coordinates, inviting you to depart anytime',
-        psychologyHint: 'Free Explorer: You long for distant horizons and fresh adventures beyond routine.',
+        text: 'A vintage train ticket stamped with a northern town you have never visited',
+        psychologyHint: 'You keep a departure ticket tucked in your mind. When weeks start repeating, you need fresh wind.',
         ornamentName: 'Snowland Ticket',
       },
       l3_c: {
-        text: 'A handwritten letter sealed in golden wax, filled with this year’s cherished memories',
-        psychologyHint: 'Sentimental Storyteller: Heartfelt words and shared memories outweigh any material gift.',
+        text: 'A handwritten letter under a gold wax seal, recalling small moments from this year',
+        psychologyHint: 'You treasure the time someone spends on you. Ink on paper still carries a voice years later.',
         ornamentName: 'Wax-Sealed Letter',
       },
       l3_d: {
-        text: 'A jingling limited-edition Christmas mystery box full of unexpected surprises',
-        psychologyHint: 'Spark of Serendipity: Unknown little delights light up your eyes with effortless optimism.',
+        text: 'A jingling mystery box that refuses to give away its secret until the ribbon comes off',
+        psychologyHint: 'You leave room for surprise. Even without knowing what comes next, you reach out gladly.',
         ornamentName: 'Mystery Gift Box',
       },
     },
   },
   l4: {
-    layerTitle: 'Layer 4 · Glow of Christmas Eve',
-    question: 'If you could hang one glowing fairy lamp on the Christmas tree yourself, where would you place it?',
-    subtitle: 'Where you place your light mirrors how you shine in relationships',
+    layerTitle: 'Layer 4 · Hanging One Lamp',
+    question: 'If you hang a single small lamp on this tree, where does it go?',
+    subtitle: 'Where you set a light mirrors how you show up for others',
     options: {
       l4_a: {
-        text: 'Right near the heart of the trunk, steadily illuminating the entire tree from within',
-        psychologyHint: 'Quiet Anchor: You naturally become the steady heart who gives others safety and warmth.',
+        text: 'Deep near the trunk, warming the whole tree steadily from within',
+        psychologyHint: 'People close to you rely on your steadiness. You say little, yet rooms feel safer once you arrive.',
         ornamentName: 'Golden Pinecone',
       },
       l4_b: {
-        text: 'Out on the breezy outer boughs so even passersby outside the window catch its sparkle',
-        psychologyHint: 'Beacon of Kindness: Your gentleness overflows effortlessly, warming even strangers.',
+        text: 'Out on the breezy outer tip, so someone walking home in the cold can spot it from the street',
+        psychologyHint: 'Your kindness asks for no password. Small lights you leave out often reach people you never meet.',
         ornamentName: 'Starlight Ice Lamp',
       },
       l4_c: {
-        text: 'Right next to a friend’s lamp—two lights glowing side by side always look lovelier',
-        psychologyHint: 'Kindred Companion: Joy feels truly complete only when shared with someone dear.',
+        text: 'Right next to a friend’s lamp, so the two glows keep each other company',
+        psychologyHint: 'Good nights feel complete to you when shared shoulder to shoulder. Even the wind softens.',
         ornamentName: 'Twin Bells',
       },
       l4_d: {
-        text: 'Tucked in a secret nook behind pine needles, waiting to sparkle from just the right angle',
-        psychologyHint: 'Keeper of Hidden Gems: You adore intimate inside jokes and quiet resonance with kindred souls.',
+        text: 'Tucked behind pine needles, visible only to someone who leans in from the right angle',
+        psychologyHint: 'You save your softest thoughts for people who truly pay attention. Being recognized by the right person is enough.',
         ornamentName: 'Secret Prism Orb',
       },
     },
   },
   l5: {
-    layerTitle: 'Layer 5 · A Snow-Night Polaroid',
-    question: 'One minute before midnight chimes, you snap a single Polaroid to keep forever—what is in the frame?',
-    subtitle: 'The moment you freeze reveals what you hold dearest in life',
+    layerTitle: 'Layer 5 · One Polaroid Before Midnight',
+    question: 'One minute left before midnight. What do you frame in a single Polaroid?',
+    subtitle: 'The second you press the shutter is the winter you want to keep',
     options: {
       l5_a: {
-        text: 'Everyone clinking glasses and laughing around the table, slightly motion-blurred and full of life',
-        psychologyHint: 'Present-Moment Spirit: Perfection doesn’t matter—real laughter and warmth right now are priceless.',
+        text: 'Friends clinking glasses around a crowded table, slightly blurred by laughter and steam',
+        psychologyHint: 'Neat framing means little to you. Real laughter and warm glasses make the best photograph.',
         ornamentName: 'Festive Clink',
       },
       l5_b: {
-        text: 'Snowflakes settling softly on pine tips and windowsills, quiet enough to hear the snow fall',
-        psychologyHint: 'Poetic Observer: Even amidst noise, you cherish stillness and the beauty of quiet space.',
+        text: 'Fresh snow settling on pine tips and a windowsill, the street hushed enough to hear it fall',
+        psychologyHint: 'You know how to step back from noise. A little blank space and falling snow bring your pulse down.',
         ornamentName: 'Snow Globe',
       },
       l5_c: {
-        text: 'Two pairs of knit socks beside a crackling fireplace and two steaming mugs of cocoa',
-        psychologyHint: 'Deep Devotion: You prize unhurried, heartfelt one-on-one connection and peace.',
+        text: 'Two pairs of knit socks beside a low fire and two mugs of cocoa steaming on the table',
+        psychologyHint: 'You prefer slow, one-on-one evenings over big parties. Someone listening without checking the clock is enough.',
         ornamentName: 'Hearth Candles',
       },
       l5_d: {
-        text: 'A silly peace-sign selfie wearing oversized reindeer antlers and grinning at the camera',
-        psychologyHint: 'Soul of the Party: Wherever you go, boredom disappears—you turn everyday life into play.',
+        text: 'A crooked peace-sign selfie wearing oversized plush reindeer antlers',
+        psychologyHint: 'You know how to make a dull evening laugh. Wherever you sit, people loosen up fast.',
         ornamentName: 'Reindeer Antlers',
       },
     },
   },
   l6: {
-    layerTitle: 'Layer 6 · Starlight Steps to the Summit',
-    question: 'Almost at the tree top! If Santa could pack one blessing into your New Year, which would you choose?',
-    subtitle: 'Your final guiding star at the crown—choose it and meet at the summit',
+    layerTitle: 'Layer 6 · One Thing for Next Year',
+    question: 'Almost at the top. If Santa packs one thing into your coat pocket for next year, which do you take?',
+    subtitle: 'Hang this last star, then meet at the crown',
     options: {
       l6_a: {
-        text: '“Ease & Peace” — less overthinking, and deep, restful sleep every single night',
-        psychologyHint: 'Inner Harmony: Protecting your calm and loving yourself gently is your clearest wisdom.',
+        text: '"Unrushed sleep", fewer 2 a.m. loops in your head, and mornings that start rested',
+        psychologyHint: 'You have learned to go gentler on yourself. Letting a few things go takes real courage.',
         ornamentName: 'Peace Star',
       },
       l6_b: {
-        text: '“Freedom & Wild Horizons” — chasing new winds and bravely trying what you’ve never tried',
-        psychologyHint: 'Fearless Voyager: The world is vast, and your curiosity refuses to stand still.',
+        text: '"Open roads", new cities in cold wind, and a few long-postponed first tries',
+        psychologyHint: 'Fixed tracks bore you. Your curiosity still wants to see what lies past the next bend.',
         ornamentName: 'Compass Star',
       },
       l6_c: {
-        text: '“Reunion & Warmth” — family and dear friends close by, days growing ever brighter',
-        psychologyHint: 'Wholehearted Guardian: Love given and received is your truest strength.',
+        text: '"Warm tables", the people you miss close by, and noisy dinners all year',
+        psychologyHint: 'People always come first for you. Healthy family and friends within reach are the whole wish.',
         ornamentName: 'Crimson Bow',
       },
       l6_d: {
-        text: '“Luck & Serendipity” — opening life’s surprise box and catching every unexpected wonder',
-        psychologyHint: 'Lucky Magic: Stay light and curious, and good fortune naturally gravitates toward you.',
+        text: '"Lightness & small luck", catching good news that never showed up on the calendar',
+        psychologyHint: 'You walk forward with a light step. Staying open tends to invite good surprises to your door.',
         ornamentName: 'Clover Magic Star',
       },
     },
@@ -230,21 +230,21 @@ const EN_LAYERS: Record<
 const EN_EASTER_EGGS: Record<string, { displayName: string; badge: string; secretMessage: string }> = {
   mom: {
     displayName: 'Mom',
-    badge: 'Warmest Harbor',
+    badge: 'Warmest Lamp',
     secretMessage:
-      'Mom, thank you for keeping home so warm all year long. Merry Christmas! Wishing you less worry, endless smiles, and good health above all.',
+      'Mom, thank you for carrying so much of home on your shoulders all year. Dress warm and stop turning the heater down to save a dime. Merry Christmas. I will come home for dinner more next year.',
   },
   dad: {
     displayName: 'Dad',
-    badge: 'Steadiest Pillar',
+    badge: 'Steady Ground',
     secretMessage:
-      'Merry Christmas, Dad! I don’t say it often, but I’m always grateful for your quiet support. Remember to rest well and don’t stay up too late!',
+      'Merry Christmas, Dad. I rarely say this on the phone, yet I remember every time you had my back. Get to bed earlier and wear a hat when the wind picks up.',
   },
   bestie: {
     displayName: 'Bestie',
-    badge: 'Partner in Crime',
+    badge: 'Still Here',
     secretMessage:
-      'Thanks for sticking by me through another year! Here’s to more great food and unforgettable trips next year—Merry Christmas!',
+      'Thanks for sitting through all my rambling again this year. Merry Christmas. Once things slow down, dinner is on me, and we have another year to wander.',
   },
 }
 
@@ -253,13 +253,13 @@ export function getLocalizedConfig(lang: Language): ChristmasSiteConfig {
 
   return {
     ...christmasConfig,
-    welcomeTitle: 'Climb This Starlight Tree — I’ll Meet You at the Top',
+    welcomeTitle: 'Snow is falling. Meet me at the treetop.',
     welcomeLetter:
-      'This Christmas, I made a 6-layer starlight tree just for you. Look up from beneath the boughs: at every layer, follow your intuition and pick a festive moment—a bespoke 3D ornament will light up on the branches. I’ll be waiting beside the crown star to send our wishes up with Santa!',
+      'Another year is nearly over, and I wanted to leave you something quiet before December ends. This tree has six branches. At each one, pick the winter scene that pulls at you first, and an ornament will hang where you paused. Take your time. I will be waiting near the top star.',
     hostWish:
-      'May the coming year bring peace, bright eyes, and warm reunions filled with laughter!',
+      'May next year bring fewer detours, warm soup on cold nights, and the people we miss only a short ride away.',
     defaultGiftMessage:
-      'May tonight’s falling snow and golden stardust carry every bit of luck and gentleness your way. Merry Christmas—stay joyful and free!',
+      'Thank you for being part of my year. Days move fast, and winter feels lighter knowing I still have someone like you to talk to. Merry Christmas. Rest well tonight.',
     layers: christmasConfig.layers.map((layer) => {
       const enLayer = EN_LAYERS[layer.id]
       if (!enLayer) return layer
@@ -425,19 +425,19 @@ export function getUiCopy(lang: Language): UiCopy {
       welcome: {
         eyebrow: (host) => `From ${host} · Winter 2026`,
         teaser: (host) =>
-          `${host} sealed a velvet winter letter for you. Tap the golden wax seal to illuminate our flowing 3D Christmas tree.`,
-        tapSealHint: 'Tap the golden wax seal to open ✦',
-        openBtn: 'Break Wax Seal & Open',
-        letterOpenedBadge: 'Wax Seal Opened · Winter Letter',
-        nameLabel: 'What should we call you? (engraved on your starlight plaque)',
-        namePlaceholder: 'Enter your name or nickname...',
-        startBtn: 'Light Up My Tree',
+          `${host} left a winter note for you. Break the wax seal and dress a tree with six small things you love.`,
+        tapSealHint: 'Tap the wax seal ✦',
+        openBtn: 'Open the Letter',
+        letterOpenedBadge: 'Winter Note · Dec 2026',
+        nameLabel: 'Your name or nickname (for the tree plaque)',
+        namePlaceholder: 'Write your name...',
+        startBtn: 'Step Beneath the Tree',
       },
       climb: {
         fullViewBadge: 'Full 3D Tree View',
         layerBadge: (cur, total) => `Climbing · Layer ${cur} / ${total}`,
         fullViewSub: 'Drag to spin 360° & admire every ornament',
-        climbingSub: (guest) => `${guest} is ascending—every choice hangs a 3D ornament`,
+        climbingSub: (guest) => `${guest} is ascending, hanging one ornament per branch`,
         backToClimbBtn: 'Focus Branch',
         fullTreeBtn: 'Full Tree View',
         summitLabel: 'Crown ★',
@@ -453,24 +453,24 @@ export function getUiCopy(lang: Language): UiCopy {
         collectedLabel: (count, total) => `Tree Ornaments Collected (${count}/${total})`,
       },
       summit: {
-        eyebrow: 'REACHED THE TREE TOP · 2026',
-        title: 'You Reached the Summit!',
+        eyebrow: 'AT THE TREETOP · 2026',
+        title: 'You made it to the top.',
         subtitle: (host) =>
-          `${host} is already waiting beside the crown star as a gingerbread pal. Pick your festive look & aura, then hang your wish into the night sky.`,
-        stageTitle: 'Summit Rendezvous',
+          `${host} saved a spot by the top star. Pick a winter look and leave one wish for the night sky.`,
+        stageTitle: 'On the Top Branch',
         hostBellBadge: (host) => `${host} · Gold Bell`,
-        colorLabel: 'Starlight Aura',
-        accessoryLabel: 'Gingerbread Look',
-        wishLabel: 'Write your Christmas wish—Santa’s sleigh will carry it to light up the tree:',
-        wishPlaceholder: 'Write your New Year / Christmas wish (up to 80 chars)...',
+        colorLabel: 'Starlight Glow',
+        accessoryLabel: 'Winter Accessory',
+        wishLabel: 'Leave a wish for next year:',
+        wishPlaceholder: 'Write something short (up to 80 chars)...',
         quickWishes: [
-          'Wishing peace, health, and warm reunions in the new year!',
-          'May next year bring good fortune, joy, and zero worries!',
-          'Ready to explore new places—fearless, bright, and free!',
+          'Warm meals, sound sleep, and the people I miss nearby.',
+          'Fewer detours next year, and a little extra luck on ordinary days.',
+          'Time to visit a snowy town I have never seen before.',
         ],
-        shareLabel: 'Hang my wish as a glowing star on our shared Christmas tree',
-        shareSub: 'Uncheck to keep your wish private to yourself',
-        summonBtn: 'Send Wish & Summon Santa',
+        shareLabel: 'Hang my wish on the shared Christmas tree',
+        shareSub: 'Uncheck to keep it private',
+        summonBtn: 'Send Wish Up the Sky',
         scarfNames: {
           '#ef4444': 'Crimson',
           '#38bdf8': 'Aurora Blue',
@@ -496,12 +496,12 @@ export function getUiCopy(lang: Language): UiCopy {
         sharedCountPill: (count) => `${count} shared wish stars · Tap to peek`,
         sharedHiddenPill: (count) => `${count} friends’ wishes tucked away · Tap to peek`,
         defaultHint: 'Drag to orbit · Double-tap or click Reset to level upright',
-        zodiacOnHint: '♈ Morphed into the 360° 12-Zodiac Celestial Dome—drag to find your sign',
+        zodiacOnHint: '♈ Morphed into the 360° 12-Zodiac Celestial Dome. Drag to find your sign.',
         zodiacOffHint: '🎄 Starlight gathered back into your Christmas tree',
         celebrationHint: '✨ Aurora wave cascade & winter snowfall activated!',
-        shakeEnabledHint: '✨ Shake-to-celebrate enabled—shake your phone for aurora waves!',
+        shakeEnabledHint: '✨ Shake-to-celebrate enabled. Shake your phone for aurora waves!',
         sharedOnHint: (count) => `✨ Showing ${count} shared wish stars (tap again to hide)`,
-        sharedOffHint: '🎄 Shared wishes hidden — enjoying your pure Christmas tree',
+        sharedOffHint: '🎄 Shared wishes hidden. Enjoying your pure Christmas tree.',
         resetViewBtn: 'Reset Upright',
         resetViewHint: '✦ View smoothly leveled back upright',
         deletedHint: 'Wish hidden from the shared sky',
@@ -576,13 +576,13 @@ export function getUiCopy(lang: Language): UiCopy {
     welcome: {
       eyebrow: (host) => `From ${host} · Winter 2026`,
       teaser: (host) =>
-        `${host} 在雪夜里为你封存了一封绯红丝绒来信，轻触金色火漆启封，点亮只属于我们的流光圣诞树。`,
-      tapSealHint: '轻触金色火漆印启封 ✦',
-      openBtn: '轻启金色火漆来信',
-      letterOpenedBadge: '火漆已启封 · 冬夜来信',
-      nameLabel: '怎么称呼你？（将镌刻在你的圣诞树星光铭牌上）',
-      namePlaceholder: '输入你的名字或昵称...',
-      startBtn: '开始点亮我的圣诞树',
+        `${host} 在今年冬天给你留了一封信。拆开火漆，替这棵树挂上几样你喜欢的小东西。`,
+      tapSealHint: '轻触火漆启封 ✦',
+      openBtn: '拆开这封来信',
+      letterOpenedBadge: '十二月来信 · 2026',
+      nameLabel: '怎么称呼你？（会写在你的树顶铭牌上）',
+      namePlaceholder: '写下你的名字或昵称...',
+      startBtn: '走到树下',
     },
     climb: {
       fullViewBadge: '整棵圣诞树全景',
@@ -604,24 +604,24 @@ export function getUiCopy(lang: Language): UiCopy {
       collectedLabel: (count, total) => `已挂上树枝的专属挂件 (${count}/${total})`,
     },
     summit: {
-      eyebrow: 'REACHED THE TREE TOP · 2026',
-      title: '你终于爬到树顶啦！',
+      eyebrow: 'AT THE TREETOP · 2026',
+      title: '你爬到树顶了',
       subtitle: (host) =>
-        `${host} 早就化作圣诞姜饼人在树顶星冠旁等你。挑一个喜欢的配饰与专属星光，把你的心愿挂上漫天星空吧。`,
-      stageTitle: '树顶之约',
+        `${host} 在星星旁边给你留了位置。挑个喜欢的冬日装扮，写下一句留给明年的愿望吧。`,
+      stageTitle: '树顶相逢',
       hostBellBadge: (host) => `${host} · 金色小铃铛`,
-      colorLabel: '专属星光色',
-      accessoryLabel: '姜饼人造型',
-      wishLabel: '写下你的圣诞愿望，星光雪橇将带它点亮整棵树：',
-      wishPlaceholder: '写下你的新年/圣诞愿望（80 字以内）...',
+      colorLabel: '星光底色',
+      accessoryLabel: '冬日配饰',
+      wishLabel: '写一句留给明年的话：',
+      wishPlaceholder: '随便写点什么（80 字以内）...',
       quickWishes: [
-        '希望新的一年平安健康，常和重要的人见面！',
-        '希望明年暴富暴美，烦恼通通清零！',
-        '想去更多没去过的地方，自在又勇敢！',
+        '明年少走弯路，睡个好觉，想见的人都在近处。',
+        '兜里有钱，日子顺心，普通的一天也能撞见小运气。',
+        '攒够假期，去一座还没去过的雪国小城吹吹风。',
       ],
-      shareLabel: '把我的愿望化作一颗星星，挂到大家的共享圣诞树上',
-      shareSub: '取消勾选则仅自己可见，不会公开展示',
-      summonBtn: '挂上心愿，召唤星光雪橇',
+      shareLabel: '把这句愿望轻轻挂到大家的共享圣诞树上',
+      shareSub: '取消勾选则仅自己可见',
+      summonBtn: '挂上愿望，点亮整棵树',
       scarfNames: {
         '#ef4444': '圣诞红',
         '#38bdf8': '极光蓝',
