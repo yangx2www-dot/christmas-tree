@@ -621,6 +621,93 @@ const FLOOR_FRAGMENT_SHADER = /* glsl */ `
   }
 `
 
+// 树枝专属 3D 挂坠定制 Shader：顶部挂环真实钟摆轻晃 + 前后景深虚实融合 + 霓虹星光轮廓逆光描边 + 动态琉璃高光扫过
+const ORNAMENT_VERTEX_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform float uPhase;
+  uniform float uScale;
+  varying vec2 vUv;
+  varying float vDepthMix;
+
+  void main() {
+    vUv = uv;
+    // 以顶部挂环中心 (0,0,0) 为枢轴的相机朝向广告牌，并叠加真实轻柔钟摆摆动
+    vec4 mvOrigin = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    float treeCenterZ = (viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).z;
+    // 真实三维前后景深：面向镜头侧为 1.0（剔透闪耀），转到树背面自然柔和隐入星光雾气（0.0）
+    vDepthMix = smoothstep(-2.4, 1.45, mvOrigin.z - treeCenterZ);
+
+    float swing = sin(uTime * 1.45 + uPhase) * 0.072;
+    float cs = cos(swing);
+    float sn = sin(swing);
+    vec2 swung = vec2(
+      position.x * cs - position.y * sn,
+      position.x * sn + position.y * cs
+    );
+
+    float depthScale = mix(0.84, 1.02, vDepthMix);
+    mvOrigin.xy += swung * uScale * depthScale;
+    gl_Position = projectionMatrix * mvOrigin;
+  }
+`
+
+const ORNAMENT_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uTime;
+  uniform float uPhase;
+  uniform float uOpacity;
+  uniform vec3 uAccent;
+  uniform vec3 uThemeA;
+  uniform vec3 uGold;
+  varying vec2 vUv;
+  varying float vDepthMix;
+
+  void main() {
+    vec4 tex = texture2D(uMap, vUv);
+
+    // 4 方向采样透明通道，实时提取挂坠精准剪影边缘与微弱外辉光（仿佛被树上星光逆光照亮）
+    float px = 0.017;
+    float aL = texture2D(uMap, clamp(vUv + vec2(-px, 0.0), 0.0, 1.0)).a;
+    float aR = texture2D(uMap, clamp(vUv + vec2(px, 0.0), 0.0, 1.0)).a;
+    float aU = texture2D(uMap, clamp(vUv + vec2(0.0, px), 0.0, 1.0)).a;
+    float aD = texture2D(uMap, clamp(vUv + vec2(0.0, -px), 0.0, 1.0)).a;
+    float minA = min(min(aL, aR), min(aU, aD));
+    float maxA = max(max(aL, aR), max(aU, aD));
+
+    float innerRim = clamp((tex.a - minA) * 1.35, 0.0, 1.0);
+    float outerHalo = clamp((maxA - tex.a) * 0.72, 0.0, 1.0);
+
+    float totalAlpha = max(tex.a, outerHalo * 0.58);
+    if (totalAlpha < 0.025) discard;
+
+    // 1. 环境星光融合：让挂件暗部和中间调自然吃进圣诞树当前主题的暖金/霓虹环境光，彻底告别“白底贴图硬贴”感
+    vec3 envTint = mix(mix(uThemeA, uAccent, 0.45), uGold, 0.52);
+    float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 harmonized = mix(tex.rgb, tex.rgb * (0.55 + envTint * 0.85), 0.34);
+    // 提亮挂件自身微光点（如烛火、星芒、水晶切面）
+    harmonized += tex.rgb * smoothstep(0.62, 1.0, luma) * 0.18;
+
+    // 2. 周期性斜向琉璃星光扫过（模拟实体水晶与金属随树旋转折射树灯）
+    float sweepPhase = vUv.x * 4.8 - vUv.y * 2.8 - uTime * 1.25 + uPhase;
+    float sheen = pow(max(0.0, cos(sweepPhase)), 12.0) * tex.a * (0.28 + 0.42 * vDepthMix);
+    harmonized += mix(uGold, vec3(1.0, 0.98, 0.92), 0.5) * sheen * 0.55;
+
+    // 3. 精准剪影星光逆光描边 + 轻柔外光晕
+    float twinkle = 0.72 + 0.28 * sin(uTime * 2.4 + uPhase + vUv.y * 4.0);
+    vec3 rimCol = mix(uGold, uAccent, 0.35);
+    vec3 col = harmonized * tex.a + rimCol * innerRim * 0.42 * twinkle * vDepthMix;
+    col += mix(uAccent, uGold, 0.6) * outerHalo * 0.48 * twinkle;
+
+    // 4. 树背侧柔和空气景深融合：转到树背面时轻微偏星夜冷暖雾感并优雅淡出，立体层次瞬间出来
+    vec3 backMist = mix(uThemeA, uGold, 0.32) * 0.58;
+    col = mix(mix(col, backMist, 0.46), col, vDepthMix);
+
+    float depthAlpha = mix(0.28, 0.96, vDepthMix);
+    float finalAlpha = (tex.a * depthAlpha + outerHalo * 0.32 * vDepthMix) * uOpacity;
+    gl_FragColor = vec4(col, finalAlpha);
+  }
+`
+
 interface FloatingBokehOrb {
   mesh: THREE.Sprite
   velocity: THREE.Vector3
@@ -1012,18 +1099,27 @@ export function ParticleTree3D({
     const ribbonCounter = createFlowRibbon(isMobile ? 800 : 1300, -3.6, 0.28, Math.PI, 0.2)
 
     // =========================================================
-    // 3. 奢华 3D 镜面金属圣诞彩球群（单 DrawCall InstancedMesh）
+    // 3. 奢华 3D 镜面金属圣诞彩球群 + 香槟金挂扣皇冠（双 InstancedMesh，仅 2 DrawCall）
     // =========================================================
     const BAUBLE_COUNT = isMobile ? 44 : 68
-    const baubleGeo = new THREE.SphereGeometry(0.105, 16, 16)
+    const baubleGeo = new THREE.SphereGeometry(0.105, 18, 18)
     const baubleMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      emissive: '#14081a',
-      emissiveIntensity: 0.12,
-      metalness: 0.28,
-      roughness: 0.2,
+      emissive: '#1f1024',
+      emissiveIntensity: 0.22,
+      metalness: 0.72,
+      roughness: 0.16,
     })
     const baubleMesh = new THREE.InstancedMesh(baubleGeo, baubleMat, BAUBLE_COUNT)
+    const baubleCapGeo = new THREE.CylinderGeometry(0.026, 0.036, 0.044, 8)
+    const baubleCapMat = new THREE.MeshStandardMaterial({
+      color: '#f8dc8c',
+      emissive: '#926318',
+      emissiveIntensity: 0.35,
+      metalness: 0.88,
+      roughness: 0.2,
+    })
+    const baubleCapMesh = new THREE.InstancedMesh(baubleCapGeo, baubleCapMat, BAUBLE_COUNT)
     const baublePositions: THREE.Vector3[] = []
     const baubleScales: number[] = []
     const randBauble = seededRandom(202607)
@@ -1042,9 +1138,15 @@ export function ParticleTree3D({
       dummy.scale.setScalar(sc)
       dummy.updateMatrix()
       baubleMesh.setMatrixAt(i, dummy.matrix)
+      dummy.position.set(pos.x, pos.y + 0.105 * sc, pos.z)
+      dummy.scale.setScalar(sc)
+      dummy.updateMatrix()
+      baubleCapMesh.setMatrixAt(i, dummy.matrix)
     }
     baubleMesh.instanceMatrix.needsUpdate = true
+    baubleCapMesh.instanceMatrix.needsUpdate = true
     treeGroup.add(baubleMesh)
+    treeGroup.add(baubleCapMesh)
 
     // 底部柔和极光冰面涟漪底座
     const floorUniforms = {
@@ -1174,18 +1276,23 @@ export function ParticleTree3D({
     rebuildZodiacLabels(langRef.current)
 
     // =========================================================
-    // 4c. 清晰可见的「用户已选 3D 专属挂件」实景精灵群（每答一题在对应层枝梢清晰挂出！）
+    // 4c. 树枝专属 3D 琉璃星光挂坠群（金丝细线真实垂挂 + 星芒枝扣 + GLSL 逆光描边与前后景深虚实融合）
     // =========================================================
     const chosenOrnamentsGroup = new THREE.Group()
     treeGroup.add(chosenOrnamentsGroup)
     const texLoader = new THREE.TextureLoader()
     const ornamentTexCache = new Map<string, THREE.Texture>()
-    let chosenOrnamentMats: THREE.SpriteMaterial[] = []
+    // 以顶部挂环 (0, 0) 为枢轴的挂坠几何体，向下垂落 [-0.96, 0.04]
+    const ornamentPlaneGeo = new THREE.PlaneGeometry(1, 1)
+    ornamentPlaneGeo.translate(0, -0.46, 0)
+    const chosenOrnamentGeos: THREE.BufferGeometry[] = []
+    let chosenOrnamentMats: THREE.Material[] = []
     let chosenOrnamentEntries: Array<{
-      sprite: THREE.Sprite
+      shaderMat: THREE.ShaderMaterial
       halo: THREE.Sprite
+      clasp: THREE.Sprite
+      threadMat: THREE.LineBasicMaterial
       baseY: number
-      baseScale: number
       phase: number
     }> = []
 
@@ -1195,7 +1302,13 @@ export function ParticleTree3D({
       }
       chosenOrnamentMats.forEach((m) => m.dispose())
       chosenOrnamentMats = []
+      chosenOrnamentGeos.forEach((g) => g.dispose())
+      chosenOrnamentGeos.length = 0
       chosenOrnamentEntries = []
+
+      const theme = NEON_THEMES[paletteRef.current]
+      const themeColA = new THREE.Color(theme.neonA)
+      const themeGold = new THREE.Color(theme.gold)
 
       list.forEach((orn, idx) => {
         let tex = ornamentTexCache.get(orn.ornamentKind)
@@ -1207,52 +1320,101 @@ export function ParticleTree3D({
           ornamentTexCache.set(orn.ornamentKind, tex)
         }
 
-        // 每层在树周身 120° 错落挂 3 枚清晰立体 3D 专属挂件（任何角度都能一眼看到精美的实体挂件）
-        const copies = 3
+        // 每层黄金螺旋错落垂挂 2 枚精致珠宝比例挂坠，自然嵌入发光松枝边缘，既清晰可辨又不挡树形也不垂落到底座波纹外
+        const copies = 2
         for (let c = 0; c < copies; c++) {
-          const normY = Math.min(0.87, 0.14 + (orn.layerNumber - 1) * 0.132 + (c - 1) * 0.022)
-          const y = TREE_BOTTOM_Y + normY * TREE_HEIGHT
-          const r = treeRadiusAtHeight(normY) + 0.38
-          const theta = (orn.layerNumber - 1) * 0.92 + (c * Math.PI * 2) / copies + 0.25
+          const normY = Math.min(0.86, 0.21 + (orn.layerNumber - 1) * 0.122 + (c === 0 ? 0.016 : -0.012))
+          const hookY = TREE_BOTTOM_Y + normY * TREE_HEIGHT
+          const r = treeRadiusAtHeight(normY) + 0.12
+          const theta = (orn.layerNumber - 1) * 2.18 + c * Math.PI + 0.42
 
           const px = Math.cos(theta) * r
           const pz = Math.sin(theta) * r
+          const branchX = Math.cos(theta) * Math.max(0.18, r - 0.22)
+          const branchY = hookY + 0.34
+          const branchZ = Math.sin(theta) * Math.max(0.18, r - 0.22)
+          const phase = idx * 1.47 + c * 2.35
+          const sz = orn.layerNumber >= 5 ? 0.6 : orn.layerNumber >= 3 ? 0.68 : 0.74
+          const accentColor = new THREE.Color(orn.color || '#ffe5a4')
 
-          // 挂件背后柔和香槟金/主题色小光晕，衬托精致立体挂件轮廓
+          // 1. 精致香槟金丝垂挂细线（连接树枝内侧锚点 -> 挂坠顶部挂环）
+          const threadGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(branchX, branchY, branchZ),
+            new THREE.Vector3(px, hookY + 0.01, pz),
+          ])
+          const threadMat = new THREE.LineBasicMaterial({
+            color: '#ffe8ad',
+            transparent: true,
+            opacity: 0.62,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+          const threadLine = new THREE.Line(threadGeo, threadMat)
+          chosenOrnamentsGroup.add(threadLine)
+          chosenOrnamentGeos.push(threadGeo)
+          chosenOrnamentMats.push(threadMat)
+
+          // 2. 树枝挂点璀璨小星芒枝扣
+          const claspMat = new THREE.SpriteMaterial({
+            map: sparkleTex,
+            color: '#fff6d6',
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+          const clasp = new THREE.Sprite(claspMat)
+          clasp.position.set(branchX, branchY, branchZ)
+          clasp.scale.set(0.28, 0.28, 1)
+          chosenOrnamentsGroup.add(clasp)
+          chosenOrnamentMats.push(claspMat)
+
+          // 3. 挂坠背后克制通透的微光氛围晕（衬托立体感而不发白）
           const haloMat = new THREE.SpriteMaterial({
             map: bokehTex,
-            color: new THREE.Color(orn.color || '#ffe5a4'),
+            color: accentColor,
             transparent: true,
-            opacity: 0.42,
+            opacity: 0.24,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
           })
           const halo = new THREE.Sprite(haloMat)
-          const sz = orn.layerNumber >= 5 ? 0.94 : 1.08
-          halo.position.set(px, y, pz)
-          halo.scale.set(sz * 1.45, sz * 1.45, 1)
+          halo.position.set(px, hookY - sz * 0.45, pz)
+          halo.scale.set(sz * 1.28, sz * 1.28, 1)
           chosenOrnamentsGroup.add(halo)
           chosenOrnamentMats.push(haloMat)
 
-          const mat = new THREE.SpriteMaterial({
-            map: tex,
+          // 4. GLSL 电影级星光融合挂坠主体（逆光描边 + 流光扫过 + 真实前后景深虚实 + 顶环轻摆）
+          const shaderMat = new THREE.ShaderMaterial({
+            vertexShader: ORNAMENT_VERTEX_SHADER,
+            fragmentShader: ORNAMENT_FRAGMENT_SHADER,
+            uniforms: {
+              uMap: { value: tex },
+              uTime: { value: 0 },
+              uPhase: { value: phase },
+              uScale: { value: sz },
+              uOpacity: { value: 1 },
+              uAccent: { value: accentColor },
+              uThemeA: { value: themeColA.clone() },
+              uGold: { value: themeGold.clone() },
+            },
             transparent: true,
-            opacity: 1,
             depthWrite: false,
-            blending: THREE.NormalBlending,
+            side: THREE.DoubleSide,
           })
-          const sp = new THREE.Sprite(mat)
-          sp.position.set(px, y, pz)
-          sp.scale.set(sz, sz, 1)
-          chosenOrnamentsGroup.add(sp)
-          chosenOrnamentMats.push(mat)
+          const mesh = new THREE.Mesh(ornamentPlaneGeo, shaderMat)
+          mesh.position.set(px, hookY, pz)
+          mesh.frustumCulled = false
+          chosenOrnamentsGroup.add(mesh)
+          chosenOrnamentMats.push(shaderMat)
 
           chosenOrnamentEntries.push({
-            sprite: sp,
+            shaderMat,
             halo,
-            baseY: y,
-            baseScale: sz,
-            phase: idx * 1.3 + c * 2.1,
+            clasp,
+            threadMat,
+            baseY: hookY - sz * 0.45,
+            phase,
           })
         }
       })
@@ -1479,6 +1641,12 @@ export function ParticleTree3D({
       ribbonCounter.uniforms.uColorB.value.set(theme.neonA)
       floorUniforms.uColorA.value.copy(cNeonA)
       floorUniforms.uColorB.value.copy(cNeonB)
+
+      // 实时同步树枝挂坠的环境光染色，切主题色盘时挂坠光韵立刻无缝融为一体
+      for (let i = 0; i < chosenOrnamentEntries.length; i++) {
+        chosenOrnamentEntries[i].shaderMat.uniforms.uThemeA.value.copy(cNeonA)
+        chosenOrnamentEntries[i].shaderMat.uniforms.uGold.value.copy(cGold)
+      }
 
       updateBaubleColors(p, ornamentsRef.current)
     }
@@ -1813,34 +1981,44 @@ export function ParticleTree3D({
       // 金属彩球与流光丝带随答题解锁、开关和星云状态优雅渐显/隐退
       const treeVis = Math.max(0, 1 - explodeCurrent * 1.65)
 
-      // 清晰 3D 已选挂件在星云展开时优雅隐藏，树形下清晰轻盈呼吸悬浮呈现
-      chosenOrnamentsGroup.visible = treeVis > 0.25
+      // 树枝专属 3D 挂坠在星云展开时优雅淡出，树形下呈现金丝垂挂、逆光星芒与真实前后景深
+      chosenOrnamentsGroup.visible = treeVis > 0.15
       if (chosenOrnamentsGroup.visible) {
         const ornOpacity = Math.min(1, treeVis)
         for (let i = 0; i < chosenOrnamentEntries.length; i++) {
           const entry = chosenOrnamentEntries[i]
-          const bob = Math.sin(elapsed * 2.1 + entry.phase) * 0.055
-          entry.sprite.position.y = entry.baseY + bob
-          entry.halo.position.y = entry.baseY + bob
-          const pulse = 1 + Math.sin(elapsed * 2.4 + entry.phase) * 0.045
-          entry.sprite.scale.set(entry.baseScale * pulse, entry.baseScale * pulse, 1)
-          ;(entry.sprite.material as THREE.SpriteMaterial).opacity = ornOpacity
-          ;(entry.halo.material as THREE.SpriteMaterial).opacity =
-            ornOpacity * (0.34 + 0.14 * Math.sin(elapsed * 2.6 + entry.phase))
+          entry.shaderMat.uniforms.uTime.value = elapsed
+          entry.shaderMat.uniforms.uOpacity.value = ornOpacity
+          const tw = 0.7 + 0.3 * Math.sin(elapsed * 2.5 + entry.phase)
+          entry.halo.position.y = entry.baseY + Math.sin(elapsed * 1.6 + entry.phase) * 0.025
+          ;(entry.halo.material as THREE.SpriteMaterial).opacity = ornOpacity * 0.22 * tw
+          ;(entry.clasp.material as THREE.SpriteMaterial).opacity = ornOpacity * (0.55 + 0.4 * tw)
+          const claspSz = 0.24 + 0.07 * tw
+          entry.clasp.scale.set(claspSz, claspSz, 1)
+          entry.threadMat.opacity = ornOpacity * 0.58
         }
       }
       const unlocked = ornamentsRef.current.length
       const baubleRatio = fullViewRef.current ? 1 : Math.min(1, Math.max(0.25, unlocked / 6))
-      baubleMesh.visible = showBaublesRef.current && treeVis > 0.04
-      if (baubleMesh.visible) {
+      const baublesOn = showBaublesRef.current && treeVis > 0.04
+      baubleMesh.visible = baublesOn
+      baubleCapMesh.visible = baublesOn
+      if (baublesOn) {
         const sFactor = treeVis * baubleRatio
         for (let i = 0; i < BAUBLE_COUNT; i++) {
-          dummy.position.copy(baublePositions[i])
-          dummy.scale.setScalar(baubleScales[i] * sFactor)
+          const pos = baublePositions[i]
+          const sc = baubleScales[i] * sFactor
+          dummy.position.copy(pos)
+          dummy.scale.setScalar(sc)
           dummy.updateMatrix()
           baubleMesh.setMatrixAt(i, dummy.matrix)
+          dummy.position.set(pos.x, pos.y + 0.105 * sc, pos.z)
+          dummy.scale.setScalar(sc)
+          dummy.updateMatrix()
+          baubleCapMesh.setMatrixAt(i, dummy.matrix)
         }
         baubleMesh.instanceMatrix.needsUpdate = true
+        baubleCapMesh.instanceMatrix.needsUpdate = true
       }
 
       const mainRibTarget = (fullViewRef.current || unlocked >= 1 ? 0.85 : 0.35) * treeVis
@@ -2015,6 +2193,10 @@ export function ParticleTree3D({
       ;(ribbonCounter.pts.material as THREE.Material).dispose()
       baubleGeo.dispose()
       baubleMat.dispose()
+      baubleCapGeo.dispose()
+      baubleCapMat.dispose()
+      ornamentPlaneGeo.dispose()
+      chosenOrnamentGeos.forEach((g) => g.dispose())
       floorGeo.dispose()
       floorMat.dispose()
       zodiacLinesGeo.dispose()
